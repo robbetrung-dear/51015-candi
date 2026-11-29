@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pilih Akses - Kasir Pintar & Panel Admin | <span x-text="siteName || ''"></span></title>
+  <title>Pilih Akses - Kasir Pintar &amp; Panel Admin | Dapur Culinary</title>
   
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,6 +47,29 @@
   <style>
     [x-cloak] { display: none !important; }
   </style>
+
+  <script>
+    // ✅ Judul tab dinamis dari site_config brandName (vanilla JS — TIDAK pakai Alpine di <head>)
+    (function setDynamicHead() {
+      var brand = '';
+      try {
+        var raw = window.DemoStorage ? window.DemoStorage.getData('site_config') : localStorage.getItem('dapur_site_config');
+        if (raw) {
+          var cfg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (cfg && cfg.brandName) brand = String(cfg.brandName).trim();
+        }
+      } catch (e) {}
+      if (!brand) {
+        try {
+          var raw2 = localStorage.getItem('dapur_site_config');
+          if (raw2) { var c2 = JSON.parse(raw2); if (c2 && c2.brandName) brand = String(c2.brandName).trim(); }
+        } catch (e) {}
+      }
+      var fallback = 'Pilih Akses - Kasir Pintar & Panel Admin | Dapur Culinary';
+      var titleEl = document.querySelector('title');
+      if (titleEl) titleEl.textContent = brand ? ('Pilih Akses - Kasir Pintar & Panel Admin | ' + brand) : fallback;
+    })();
+  </script>
 </head>
 <body class="bg-stone-900 min-h-screen flex items-center justify-center p-4 font-sans text-stone-800 antialiased selection:bg-brand-500 selection:text-white">
 

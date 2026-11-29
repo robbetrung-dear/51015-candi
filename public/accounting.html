@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistem Akuntansi & Keuangan - <span x-text="siteName || ''"></span></title>
+  <title>Sistem Akuntansi &amp; Keuangan - Dapur Culinary</title>
   
   <!-- Global safety shield: handle cross-origin Script error and prevent uncaught runtime stops -->
   <script>
@@ -133,6 +133,29 @@
 
   <!-- Alpine.js CDN -->
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+
+  <script>
+    // ✅ Judul tab dinamis dari site_config brandName (vanilla JS — TIDAK pakai Alpine di <head>)
+    (function setDynamicHead() {
+      var brand = '';
+      try {
+        var raw = window.DemoStorage ? window.DemoStorage.getData('site_config') : localStorage.getItem('dapur_site_config');
+        if (raw) {
+          var cfg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (cfg && cfg.brandName) brand = String(cfg.brandName).trim();
+        }
+      } catch (e) {}
+      if (!brand) {
+        try {
+          var raw2 = localStorage.getItem('dapur_site_config');
+          if (raw2) { var c2 = JSON.parse(raw2); if (c2 && c2.brandName) brand = String(c2.brandName).trim(); }
+        } catch (e) {}
+      }
+      var fallback = 'Sistem Akuntansi & Keuangan - Dapur Culinary';
+      var titleEl = document.querySelector('title');
+      if (titleEl) titleEl.textContent = brand ? ('Sistem Akuntansi & Keuangan - ' + brand) : fallback;
+    })();
+  </script>
 </head>
 
 <body 
