@@ -19,7 +19,7 @@
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
     });
   </script>
-  <title><span x-text="siteConfig.brandName || ''"></span> & Catering Rumahan | Dari Dapur Kami, Viral di Meja Anda</title>
+  <title>Dapur Culinary &amp; Catering Rumahan</title>
   
   <!-- SEO Meta Tags -->
   <meta name="description" content="Pesan menu viral (Rice Bowl Katsu, Chicken Wings, Aneka Mie, Dimsum, Seblak) & Catering Harian / Acara (Silver, Gold, Platinum). Real-time tracking & cek ongkir 7 kurir instan." />
@@ -245,6 +245,33 @@
         window.__renderSplash();
       }
     }, 3000);
+  </script>
+  <script>
+    // ✅ Judul tab & meta dinamis dari siteConfig (vanilla JS — TIDAK pakai Alpine di <head>)
+    (function setDynamicHead() {
+      var brand = '';
+      try {
+        var raw = window.DemoStorage ? window.DemoStorage.getData('site_config') : localStorage.getItem('dapur_site_config');
+        if (raw) {
+          var cfg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (cfg && cfg.brandName) brand = String(cfg.brandName).trim();
+        }
+      } catch (e) {}
+      if (!brand) {
+        try {
+          var raw2 = localStorage.getItem('dapur_site_config');
+          if (raw2) { var c2 = JSON.parse(raw2); if (c2 && c2.brandName) brand = String(c2.brandName).trim(); }
+        } catch (e) {}
+      }
+      var suffix = ' & Catering Rumahan | Dari Dapur Kami, Viral di Meja Anda';
+      var fallback = 'Dapur Culinary & Catering Rumahan';
+      var titleEl = document.querySelector('title');
+      if (titleEl) titleEl.textContent = brand ? (brand + suffix) : fallback;
+      var ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute('content', brand ? (brand + ' & Catering Rumahan') : fallback);
+      var author = document.querySelector('meta[name="author"]');
+      if (author) author.setAttribute('content', brand || 'Dapur Culinary');
+    })();
   </script>
 </head>
 
