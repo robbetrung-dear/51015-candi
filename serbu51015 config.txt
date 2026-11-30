@@ -1,0 +1,9 @@
+const firebaseConfig = {
+  apiKey: "AIzaSyDIF8QxHWPLb_M_AWGJ0N-O7uIOZnUemEk",
+  authDomain: "serbu51015.firebaseapp.com",
+  databaseURL: "https://serbu51015-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "serbu51015",
+  storageBucket: "serbu51015.firebasestorage.app",
+  messagingSenderId: "46044604728",
+  appId: "1:46044604728:web:1c51d295f7719642a779cd"
+};
