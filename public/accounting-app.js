@@ -380,25 +380,30 @@ window.accountingApp = function() {
             async init() {
       console.log('[ACCT-APP] init() — PIN gate check...');
 
-      // ✅ Load PIN dari Firebase — pakai fallback URL hostname (sama seperti loadSiteName)
+      // ✅ Load PIN dari Firebase via realtime listener site_config (realtime, bukan one-time fetch)
       try {
-        await this.initFirebaseConfig();
-        let fbUrl = (this._fbConfig?.databaseURL || '').replace(/\/$/, '');
-        // Tidak ada fallback hardcode — hanya gunakan config dari /api/firebase-config
-        if (fbUrl) {
-          const res = await fetch(`${fbUrl}/site_config/supervisorPin.json`);
-          if (res.ok) {
-            const pinVal = await res.json();
-            if (pinVal) {
-              this.supervisorPin = String(pinVal).trim();
-              console.log('[ACCT-APP] ✅ PIN loaded from Firebase:', this.supervisorPin.slice(0,2) + '****');
+        // Inisialisasi Firebase SDK & pasang listener site_config (realtime)
+        await this.initFirebaseSDK();
+        await this.loadSiteConfig(); // Listener realtime site_config (include supervisorPin)
+        
+        // Load initial PIN from localStorage fallback (sebelum realtime update tiba)
+        if (this._fbConfig && this._fbConfig.databaseURL) {
+          const fbUrl = this._fbConfig.databaseURL.replace(/\/$/, '');
+          try {
+            const res = await fetch(`${fbUrl}/site_config/supervisorPin.json?cache=no-store`);
+            if (res.ok) {
+              const pinVal = await res.json();
+              if (pinVal) {
+                this.supervisorPin = String(pinVal).trim();
+                console.log('[ACCT-APP] ✅ Initial PIN loaded from Firebase:', this.supervisorPin.slice(0,2) + '****');
+              }
             }
-          } else {
-            console.warn('[ACCT-APP] PIN fetch failed:', res.status, '— pakai fallback 211211');
+          } catch (e) {
+            console.warn('[ACCT-APP] Initial PIN fetch note:', e);
           }
         }
       } catch (e) {
-        console.warn('[ACCT-APP] Load PIN note:', e);
+        console.warn('[ACCT-APP] Load PIN/SDK note:', e);
       }
 
       // ✅ Selalu tampilkan modal PIN — no session cache
@@ -666,9 +671,17 @@ window.accountingApp = function() {
             }
             if (val.address) this.siteInfo.address = val.address;
             if (val.phone) this.siteInfo.phone = val.phone;
+            // ✅ Realtime supervisorPin update
+            if (val.supervisorPin) {
+              const newPin = String(val.supervisorPin).trim();
+              if (newPin !== this.supervisorPin) {
+                this.supervisorPin = newPin;
+                console.log('[ACCT-APP] 🔄 Supervisor PIN updated (realtime):', newPin.slice(0,2) + '****');
+              }
+            }
           }
         });
-        console.log('[ACCT-APP] Listener /site_config terpasang');
+        console.log('[ACCT-APP] Listener /site_config terpasang (include supervisorPin)');
       } catch (e) {
         console.warn('[ACCT-APP] loadSiteConfig error:', e);
       }

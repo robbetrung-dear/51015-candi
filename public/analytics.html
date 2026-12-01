@@ -557,8 +557,40 @@
 
         unlockDashboard() {
           var inputCode = (this.authCodeInput || '').trim();
-          var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
 
+          // ✅ Ambil password dari Firebase REST API dengan cache bypass, fallback ke localStorage
+          var self = this;
+          var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
+            ? window.firebaseConfig.databaseURL.replace(/\/$/, '')
+            : (window.FB_URL || '').replace(/\/$/, '');
+          
+          if (fbUrl) {
+            fetch(fbUrl + '/site_config/adminPassword.json?cache=no-store')
+              .then(function(res) { return res.ok ? res.json() : null; })
+              .then(function(fbPassword) {
+                var localPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+                var validAdminPassword = fbPassword || localPassword;
+                
+                // Jika Firebase punya password tapi localStorage beda, update localStorage
+                if (fbPassword && fbPassword !== localPassword) {
+                  localStorage.setItem("dapur_admin_pw", fbPassword);
+                }
+                
+                self.checkPassword(inputCode, validAdminPassword);
+              })
+              .catch(function(err) {
+                console.warn('[ANALYTICS] Gagal ambil adminPassword dari Firebase, pakai localStorage:', err);
+                var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+                self.checkPassword(inputCode, validAdminPassword);
+              });
+          } else {
+            // Fallback: pakai localStorage langsung
+            var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+            self.checkPassword(inputCode, validAdminPassword);
+          }
+        },
+
+        checkPassword(inputCode, validAdminPassword) {
           if (!inputCode) {
             this.authError = 'Silahkan masukkan kode Anda.';
             return;

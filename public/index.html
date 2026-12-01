@@ -5893,20 +5893,31 @@ git push -u origin main</pre>
       },
       // Realtime Database persistence untuk Konfigurasi Website (Admin CMS)
             saveSiteConfig: async (config) => {
-        // Simpan ke localStorage DULU (agar tidak hilang walau Firebase error)
-        try {
-          localStorage.setItem("dapur_site_config", JSON.stringify(config));
-        } catch (e) {
-          console.warn("localStorage saveSiteConfig error:", e);
+        // ✅ BACKWARD COMPATIBILITY: Jika adminPassword kosong tapi ada di localStorage, migrasikan sekali
+        if (!config.adminPassword) {
+          const localAdminPw = localStorage.getItem("dapur_admin_pw");
+          if (localAdminPw) {
+            config.adminPassword = localAdminPw;
+            console.log('[FIREBASE-BRIDGE] Migrated adminPassword from localStorage to config');
+          }
         }
+        // Tulis ke Firebase DULU (atomic), baru localStorage
         if (db) {
           try {
             const cleanConfig = JSON.parse(JSON.stringify(config));
             const configRef = ref(db, 'site_config');
             await set(configRef, cleanConfig);
+            console.log('[FIREBASE-BRIDGE] site_config saved to Firebase:', Object.keys(cleanConfig));
           } catch (err) {
-            console.warn("Firebase saveSiteConfig error (localStorage tetap tersimpan):", err);
+            console.error('[FIREBASE-BRIDGE] Firebase saveSiteConfig GAGAL:', err);
+            throw err; // Lempar error supaya UI tidak kasih status "Sukses" palsu
           }
+        }
+        // Simpan ke localStorage SETELAH Firebase sukses (sebagai cache offline)
+        try {
+          localStorage.setItem("dapur_site_config", JSON.stringify(config));
+        } catch (e) {
+          console.warn("localStorage saveSiteConfig error:", e);
         }
       },
       listenSiteConfig: (callback) => {
@@ -6102,6 +6113,9 @@ git push -u origin main</pre>
             { text: 'KULINER', color: '#f59e0b' },
             { text: 'VIRAL', color: '#e11d48' }
           ],
+          // 🔒 Keamanan (disimpan di Firebase site_config)
+          adminPassword: '',
+          supervisorPin: '',
           tagline: 'Kuliner & Catering',
           hideHeroBannerPermanently: false,   // ✅ Feature 2: persisted di Firebase
           showTrackerButton: true,
@@ -8875,9 +8889,40 @@ git push -u origin main</pre>
             return;
           }
 
-          // Verifikasi password (default: Dear2226 atau yang disimpan di LocalStorage)
-          const savedPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
-          if (pwd !== savedPassword) {
+          // ✅ Verifikasi password dari Firebase site_config dengan fallback localStorage
+          var self = this;
+          var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
+            ? window.firebaseConfig.databaseURL.replace(/\/$/, '')
+            : (window.FB_URL || '').replace(/\/$/, '');
+          
+          if (fbUrl) {
+            fetch(fbUrl + '/site_config/adminPassword.json?cache=no-store')
+              .then(function(res) { return res.ok ? res.json() : null; })
+              .then(function(fbPassword) {
+                var localPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+                var validAdminPassword = fbPassword || localPassword;
+                
+                // Jika Firebase punya password tapi localStorage beda, update localStorage
+                if (fbPassword && fbPassword !== localPassword) {
+                  localStorage.setItem("dapur_admin_pw", fbPassword);
+                }
+                
+                self.checkAdminPassword(pwd, validAdminPassword);
+              })
+              .catch(function(err) {
+                console.warn('[INDEX] Gagal ambil adminPassword dari Firebase, pakai localStorage:', err);
+                var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+                self.checkAdminPassword(pwd, validAdminPassword);
+              });
+          } else {
+            // Fallback: pakai localStorage langsung
+            var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+            self.checkAdminPassword(pwd, validAdminPassword);
+          }
+        },
+
+        checkAdminPassword(pwd, validAdminPassword) {
+          if (pwd !== validAdminPassword) {
             this.adminPasswordError = 'Password salah! Periksa kembali huruf besar dan angka.';
             return;
           }
@@ -8981,12 +9026,32 @@ git push -u origin main</pre>
             return;
           }
 
+          // ✅ Simpan adminPassword ke Firebase site_config + localStorage
+          var self = this;
+          this.siteConfig.adminPassword = newPwd;
+          
+          if (window.FirebaseBridge && window.FirebaseBridge.saveSiteConfig) {
+            try {
+              await window.FirebaseBridge.saveSiteConfig(this.siteConfig);
+              console.log('[INDEX] adminPassword saved to Firebase site_config');
+            } catch (err) {
+              console.error('[INDEX] Gagal simpan adminPassword ke Firebase:', err);
+              this.changePasswordForm.error = 'Gagal menyimpan ke Firebase: ' + (err.message || err);
+              return;
+            }
+          } else {
+            // Fallback: localStorage only
+            localStorage.setItem("dapur_admin_pw", newPwd);
+          }
+          
+          // Update localStorage cache
           localStorage.setItem("dapur_admin_pw", newPwd);
+          
           this.changePasswordForm.current = '';
           this.changePasswordForm.newPassword = '';
           this.changePasswordForm.confirmPassword = '';
           this.changePasswordForm.success = 'Password admin berhasil diperbarui!';
-          this.showToast('Password admin baru berhasil disimpan!');
+          this.showToast('Password admin baru berhasil disimpan ke Firebase!');
         },
 
         // SINKRONISASI KATEGORI MENU DENGAN KASIR POS (Mencegah Crash & Memastikan Selalu Sinkron)
