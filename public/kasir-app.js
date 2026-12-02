@@ -6610,7 +6610,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   async tambahMenuBaru(form) {
      // ✅ Otomatis generate SKU jika belum diisi
     if (!form.sku) {
-      if (this.recipeForm && this.recipeForm.ingredients && this.recipeForm.ingredients.length > 0) {
+      if (this.newMenuForm && this.newMenuForm.ingredients && this.newMenuForm.ingredients.length > 0) {
         form.sku = this.generateMenuSKUFromBOM();
       } else {
         form.sku = this.generateEAN8();
@@ -8730,17 +8730,21 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     const checkDigit = (10 - (sum % 10)) % 10;
     return base7 + checkDigit;
   },
-   /** 
+     /** 
    * ✅ Generate SKU & Barcode untuk Menu Baru berdasarkan BOM (Komposisi Bahan Baku)
    */
   generateMenuSKUFromBOM() {
-    if (!this.recipeForm || !this.recipeForm.ingredients || this.recipeForm.ingredients.length === 0) {
+    // ✅ PERBAIKAN: Baca dari newMenuForm.ingredients, bukan recipeForm
+    if (!this.newMenuForm || !this.newMenuForm.ingredients || this.newMenuForm.ingredients.length === 0) {
       this.showToast('Tambahkan minimal 1 bahan baku di komposisi terlebih dahulu.', 'error');
       return '';
     }
 
-    const firstIngredient = this.recipeForm.ingredients[0];
-    const invItem = this.inventoryList.find(inv => inv.id === firstIngredient.inventoryId);
+    // Ambil komponen pertama
+    const firstIngredient = this.newMenuForm.ingredients[0];
+    
+    // ✅ PERBAIKAN: Cari berdasarkan itemId, bukan inventoryId
+    const invItem = this.inventoryList.find(inv => inv.id === firstIngredient.itemId);
     
     if (invItem) {
       const rawCode = invItem.barcode || invItem.sku || '';
@@ -8752,6 +8756,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       }
     }
     
+    // Fallback: Jika bahan baku tidak punya barcode, generate acak
     return this.generateEAN8();
   },
 
