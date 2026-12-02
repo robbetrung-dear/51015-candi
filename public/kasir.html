@@ -7033,21 +7033,16 @@
         <h4 class="font-black text-sm text-stone-900" x-text="barcodeLabelItem?.name"></h4>
                 <div class="bg-white p-3 rounded-xl border border-stone-200 inline-block shadow-xs">
           <img 
-            :src="generateBarcodeDataURL(
-              barcodeLabelItem?.skuSource === 'external' 
-                ? (barcodeLabelItem?.barcode || barcodeLabelItem?.sku || barcodeLabelItem?.id || 'SKU-DEMO')
-                : (barcodeLabelItem?.barcodeShort || barcodeLabelItem?.sku || 'SKU-DEMO'),
-              barcodeLabelItem?.barcodeFormat || 'CODE128'
-            )" 
-            alt="Barcode Preview" 
-            class="h-12 max-w-[220px] object-contain mx-auto" 
-          />
-        </div>
-        <div class="text-[11px] font-mono text-stone-600 font-bold" x-text="
-          barcodeLabelItem?.skuSource === 'external' 
-            ? (barcodeLabelItem?.barcode || barcodeLabelItem?.sku || barcodeLabelItem?.id)
-            : (barcodeLabelItem?.barcodeShort || barcodeLabelItem?.sku)
-        "></div>
+  :src="generateBarcodeDataURL(
+    barcodeLabelItem?.skuSource === 'external' 
+      ? (barcodeLabelItem?.barcode || barcodeLabelItem?.sku || barcodeLabelItem?.id || 'SKU-DEMO') 
+      : (barcodeLabelItem?.barcodeShort || barcodeLabelItem?.sku || 'SKU-DEMO'), 
+    barcodeLabelItem?.barcodeFormat || 'CODE128'
+  )" 
+  alt="Barcode Preview" 
+  class="h-12 max-w-[220px] object-contain mx-auto" 
+/>
+        <div class="text-[11px] font-mono text-stone-800 font-bold mt-1" x-text="barcodeLabelItem?.sku || 'SKU-TIDAK-ADA'"></div>
       </div>
 
       <!-- Pilihan Ukuran Label (Fitur 1I) -->
