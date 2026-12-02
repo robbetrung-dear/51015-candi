@@ -1779,61 +1779,129 @@
             </div>
           </div>
 
-          <!-- ✅ HEADER INVENTORY YANG SUDAH DIPERBAIKI -->
-      <!-- ✅ HEADER INVENTORY: SUB-TAB & TOMBOL AKSI -->
-<div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 mb-6 w-full">
+          <div class="flex flex-wrap items-center gap-2.5 justify-end">
+            <!-- Sub-tab Selector: Bahan Baku vs Produk Resep vs Pembelian Bahan vs Master Supplier vs Settlement -->
+            <div class="inline-flex p-1 bg-stone-100 rounded-xl border border-stone-200 overflow-x-auto max-w-full">
+              <button 
+                type="button" 
+                @click="inventoryTab = 'ingredients'"
+                :class="(inventoryTab || 'ingredients') === 'ingredients' ? 'bg-white text-stone-900 font-black shadow-xs' : 'text-stone-500 font-semibold'"
+                class="px-3 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fa-solid fa-layer-group text-[10px]"></i>
+                <span>Bahan Baku / Item</span>
+              </button>
+              <button 
+                type="button" 
+                @click="inventoryTab = 'products'"
+                :class="inventoryTab === 'products' ? 'bg-white text-stone-900 font-black shadow-xs' : 'text-stone-500 font-semibold'"
+                class="px-3 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fa-solid fa-utensils text-[10px]"></i>
+                <span>Produk Menu &amp; Resep</span>
+              </button>
+              <button 
+                type="button" 
+                @click="inventoryTab = 'pembelian'; loadRiwayatPembelian()"
+                :class="inventoryTab === 'pembelian' ? 'bg-white text-stone-900 font-black shadow-xs' : 'text-stone-500 font-semibold'"
+                class="px-3 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fa-solid fa-truck-ramp-box text-[10px] text-emerald-600"></i>
+                <span>Pembelian Bahan</span>
+              </button>
+              <button 
+                type="button" 
+                @click="inventoryTab = 'suppliers'; loadSuppliers()"
+                :class="inventoryTab === 'suppliers' ? 'bg-white text-stone-900 font-black shadow-xs' : 'text-stone-500 font-semibold'"
+                class="px-3 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fa-solid fa-truck-field text-[10px] text-sky-600"></i>
+                <span>Master Supplier</span>
+              </button>
+              <button 
+                type="button" 
+                @click="inventoryTab = 'settlement'; loadSettlementSummary()"
+                :class="inventoryTab === 'settlement' ? 'bg-white text-stone-900 font-black shadow-xs' : 'text-stone-500 font-semibold'"
+                class="px-3 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fa-solid fa-file-invoice-dollar text-[10px] text-violet-600"></i>
+                <span>Settlement Konsinyasi</span>
+              </button>
+            </div>
 
-  <!-- KIRI: Sub-tab Selector -->
-  <div class="inline-flex p-1 bg-stone-100 rounded-xl border border-stone-200 overflow-x-auto max-w-full">
-    <button type="button" @click="inventoryTab = 'ingredients'" :class="(inventoryTab || 'ingredients') === 'ingredients' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3.5 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
-      <i class="fa-solid fa-layer-group text-[10px]"></i>
-      <span>Bahan Baku / Item</span>
-    </button>
-    <button type="button" @click="inventoryTab = 'products'" :class="inventoryTab === 'products' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3.5 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
-      <i class="fa-solid fa-utensils text-[10px]"></i>
-      <span>Produk Menu & Resep</span>
-    </button>
-    <button type="button" @click="inventoryTab = 'pembelian'" :class="inventoryTab === 'pembelian' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3.5 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
-      <i class="fa-solid fa-truck-ramp-box text-[10px]"></i>
-      <span>Pembelian Bahan</span>
-    </button>
-  </div>
+            <!-- Tombol Log Riwayat Stok Opname -->
+            <button 
+                type="button" 
+                @click="showInventoryLogsModal = true"
+                class="min-h-[44px] px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-stone-300"
+                title="Lihat riwayat perubahan stok & log opname">
+                <i class="fa-solid fa-clock-rotate-left text-xs text-amber-600"></i>
+                <span>Log Riwayat</span>
+            </button>
 
-  <!-- KANAN: Tombol Aksi -->
-  <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
-    <button type="button" @click="openTransactionHistoryModal()" class="min-h-[40px] px-3.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-      <i class="fa-solid fa-clock-rotate-left text-stone-500"></i> Log Riwayat
-    </button>
-    <button type="button" @click="document.getElementById('csvFileInput')?.click()" class="min-h-[40px] px-3.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-      <i class="fa-solid fa-file-csv text-stone-500"></i> Export CSV
-    </button>
-    <button type="button" @click="document.getElementById('csvFileInput')?.click()" class="min-h-[40px] px-3.5 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-      <i class="fa-solid fa-file-import text-blue-500"></i> Import CSV
-    </button>
-    
-    <!-- Garis Pemisah Vertikal (Hanya Desktop) -->
-    <div class="hidden xl:block w-px h-6 bg-stone-300 mx-1"></div>
+            <!-- Tombol Export CSV Stok Opname -->
+            <button 
+                type="button" 
+                @click="exportInventoryCSV()"
+                class="min-h-[44px] px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-stone-300"
+                title="Download CSV tabel stok untuk edit luar (stok opname)">
+                <i class="fa-solid fa-file-export text-xs text-emerald-600"></i>
+                <span>Export CSV</span>
+            </button>
 
-    <!-- Tombol Utama -->
-    <button type="button" @click="openAddMenuModal()" class="min-h-[40px] px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-      <i class="fa-solid fa-plus"></i> + Tambah Menu
-    </button>
-    <button type="button" @click="openAddInventoryModal()" class="min-h-[40px] px-3.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-      <i class="fa-solid fa-box"></i> + Bahan Baku
-    </button>
-    <button type="button" @click="openPreRegisterModal()" class="min-h-[40px] px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm">
-      <i class="fa-solid fa-tag"></i> Pre-Register
-    </button>
-    <button type="button" @click="openScanReceiveModal()" class="min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm">
-      <i class="fa-solid fa-camera"></i> Scan
-    </button>
-    <button type="button" @click="openSettlementModal()" class="min-h-[40px] px-3.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm">
-      <i class="fa-solid fa-lock"></i> Settlement
-    </button>
-  </div>
+            <!-- Tombol Import CSV Stok Opname -->
+            <button 
+                type="button" 
+                @click="$refs.csvFileInput.click()"
+                class="min-h-[44px] px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-blue-200"
+                title="Upload file CSV hasil stok opname untuk update otomatis">
+                <i class="fa-solid fa-file-import text-xs text-blue-600"></i>
+                <span>Import CSV</span>
+            </button>
+            <input type="file" x-ref="csvFileInput" accept=".csv" @change="importInventoryCSV($event)" class="hidden" />
 
-</div>
-<!-- ⚠️ JANGAN TAMBAHKAN </div> LAGI DI SINI -->
+            <!-- Tombol Aksi Tambah Menu & Tambah Bahan -->
+            <button 
+                type="button" 
+                @click="openNewMenuModal()"
+                class="min-h-[48px] px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-xs">
+                <i class="fa-solid fa-utensils text-xs"></i>
+                <span>+ Tambah Menu</span>
+            </button>
+
+            <button 
+                type="button" 
+                @click="openAddInventoryModal()"
+                class="min-h-[48px] px-4 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-xs">
+                <i class="fa-solid fa-boxes-stacked text-xs"></i>
+                <span>+ Bahan Baku</span>
+            </button>
+
+            <!-- Tombol Aksi R&D Konsinyasi (Fitur 2D, 2E, 3A) -->
+            <button 
+                type="button" 
+                @click="openPreRegisterModal()"
+                class="min-h-[48px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm shadow-indigo-600/20"
+                title="Daftarkan produk baru titipan supplier konsinyasi">
+                <i class="fa-solid fa-tag text-xs"></i>
+                <span>🏷️ Pre-Register Konsinyasi</span>
+            </button>
+
+            <button 
+                type="button" 
+                @click="openScanReceiveModal()"
+                class="min-h-[48px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm shadow-emerald-600/20"
+                title="Scan barcode bahan masuk titipan supplier">
+                <i class="fa-solid fa-camera text-xs"></i>
+                <span>📷 Scan Bahan Masuk</span>
+            </button>
+
+            <button 
+                type="button" 
+                @click="openSettlementModal()"
+                class="min-h-[48px] px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm shadow-violet-600/20"
+                title="Tutup hari konsinyasi, bayar supplier & retur barang sisa">
+                <i class="fa-solid fa-receipt text-xs"></i>
+                <span>🧾 Tutup Hari Konsinyasi</span>
+            </button>
+          </div>
+        </div>
+
         <!-- TAMPILAN 1: PRODUK & RESEP BAHAN BAKU -->
         <div x-show="inventoryTab === 'products'" class="space-y-4">
           <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
