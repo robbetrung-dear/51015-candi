@@ -8720,6 +8720,30 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     const checkDigit = (10 - (sum % 10)) % 10;
     return base7 + checkDigit;
   },
+   /** 
+   * ✅ Generate SKU & Barcode untuk Menu Baru berdasarkan BOM (Komposisi Bahan Baku)
+   */
+  generateMenuSKUFromBOM() {
+    if (!this.recipeForm || !this.recipeForm.ingredients || this.recipeForm.ingredients.length === 0) {
+      this.showToast('Tambahkan minimal 1 bahan baku di komposisi terlebih dahulu.', 'error');
+      return '';
+    }
+
+    const firstIngredient = this.recipeForm.ingredients[0];
+    const invItem = this.inventoryList.find(inv => inv.id === firstIngredient.inventoryId);
+    
+    if (invItem) {
+      const rawCode = invItem.barcode || invItem.sku || '';
+      const ean8 = this.extractEAN8FromSKU(rawCode);
+      
+      if (ean8) {
+        this.showToast('SKU & Barcode berhasil digenerate dari bahan baku!', 'success');
+        return ean8;
+      }
+    }
+    
+    return this.generateEAN8();
+  },
 
   /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
