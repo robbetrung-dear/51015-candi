@@ -5837,12 +5837,12 @@
               />
             </div>
             <button 
-              type="button" 
-              @click="newMenuForm.sku = generateMenuSKUFromBOM()" 
-              class="h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 transition cursor-pointer w-full sm:w-auto"
-            >
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Generate SKU & Barcode
-            </button>
+  type="button" 
+  @click="newMenuForm.sku = generateMenuSKUFromBOM()" 
+  class="h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer w-full sm:w-auto whitespace-nowrap"
+>
+  <i class="fa-solid fa-wand-magic-sparkles"></i> Generate SKU & Barcode
+</button>
           </div>
           <p class="text-[10px] text-stone-500 mt-1">
             *SKU akan dibuat otomatis berdasarkan 8 digit barcode dari komponen bahan baku pertama yang Anda pilih.
