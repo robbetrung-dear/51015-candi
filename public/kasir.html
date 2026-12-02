@@ -5385,13 +5385,13 @@
   <div class="flex items-center gap-2">
     <input 
       type="text" 
-      x-model="productModalItem.sku" 
+      x-model="recipeForm.sku" 
       class="flex-1 h-9 px-3 rounded-lg border border-stone-300 text-xs font-mono" 
       placeholder="SKU Menu"
     />
     <button 
       type="button" 
-      @click="openBarcodeLabelModal(productModalItem)"
+      @click="openBarcodeLabelModal(recipeForm)"
       class="h-9 px-3 rounded-lg bg-white border border-stone-300 text-stone-700 font-bold text-xs flex items-center gap-1.5 hover:bg-stone-50 transition">
       <i class="fa-solid fa-print"></i> Print
     </button>
