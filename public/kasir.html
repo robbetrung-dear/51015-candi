@@ -5823,6 +5823,32 @@
 
         <!-- Tombol Simpan & Batal Menu Baru -->
         <div class="pt-1 flex items-center gap-2">
+                  <!-- ✅ FITUR BARU: Generate SKU & Barcode Menu -->
+        <div class="col-span-full border-t border-stone-200 pt-4 mt-2 mb-2">
+          <div class="bg-stone-50 p-3 rounded-xl border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex-1 w-full">
+              <label class="block font-bold text-stone-700 text-[11px] uppercase mb-1">SKU Menu Baru (Otomatis)</label>
+              <input 
+                type="text" 
+                x-model="newMenuForm.sku" 
+                placeholder="Akan digenerate otomatis saat disimpan" 
+                class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-mono bg-white" 
+                readonly
+              />
+            </div>
+            <button 
+              type="button" 
+              @click="newMenuForm.sku = generateMenuSKUFromBOM()" 
+              class="h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 transition cursor-pointer w-full sm:w-auto"
+            >
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Generate SKU & Barcode
+            </button>
+          </div>
+          <p class="text-[10px] text-stone-500 mt-1">
+            *SKU akan dibuat otomatis berdasarkan 8 digit barcode dari komponen bahan baku pertama yang Anda pilih.
+          </p>
+        </div>
+
           <button 
             type="button" 
             @click="newMenuModal = false" 
