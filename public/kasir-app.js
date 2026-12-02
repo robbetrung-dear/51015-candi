@@ -743,7 +743,7 @@ try {
     // 5. Sinkronkan Kategori dengan Toko Utama & Muat Menu dari Firebase
     this.syncCategoriesWithMainStore();
     this.listenMenuItems();
-    this.autoHealOrphanedMenus();
+    // this.autoHealOrphanedMenus(); 
     this.loadPrinterConfig();
     this.loadAccountingSummary(true);
     await this.loadCOAListFromBackend();
@@ -8701,32 +8701,48 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   },
 
   /** Generate barcode untuk PDF label — displayValue:false agar tidak ada teks SKU di bawah barcode */
+     /** 
+   * ✅ PERBAIKAN: Ambil 8 digit terakhir dari SKU panjang + hitung check digit EAN-8 
+   */
+  extractEAN8FromSKU(sku) {
+    if (!sku) return null;
+    const digits = String(sku).replace(/\D/g, ''); // Ambil angka saja
+    if (digits.length < 8) return null;
+    
+    // Ambil 8 digit terakhir, lalu potong 1 digit terakhir untuk dihitung check digit-nya
+    const base7 = digits.slice(-8, -1); 
+    
+    // Hitung check digit EAN-8
+    let sum = 0;
+    for (let i = 0; i < 7; i++) {
+      sum += parseInt(base7[i]) * (i % 2 === 0 ? 3 : 1);
+    }
+    const checkDigit = (10 - (sum % 10)) % 10;
+    return base7 + checkDigit;
+  },
+
+  /** 
+   * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
+   */
   generateBarcodePDF(text, format) {
     if (!text) return '';
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
       const canvas = document.createElement('canvas');
-      const cleanText = String(text).trim();
-      let fmt = format;
-      if (!fmt) {
-        if (this.isValidEAN8(cleanText)) fmt = 'EAN8';
-        else if (/^\d{13}$/.test(cleanText)) fmt = 'EAN13';
-        else if (/^\d{12}$/.test(cleanText)) fmt = 'UPC';
-        else fmt = 'CODE128';
-      }
+      const cleanText = this.extractEAN8FromSKU(text) || String(text).trim(); 
+      
       window.JsBarcode(canvas, cleanText, {
-        format: fmt,
+        format: 'EAN8',
         width: 1.8,
         height: 42,
-        displayValue: false,
-        fontSize: 12,
-        font: 'monospace',
-        margin: 5,
+        displayValue: false, // ✅ MATIKAN TEKS ANGKA DI BAWAH BARCODE
+        fontSize: 0,
+        margin: 10,
         background: '#ffffff'
       });
       return canvas.toDataURL('image/png');
     } catch (e) {
-      console.warn('generateBarcodePDF note:', e.message);
+      console.warn('generateBarcodePDF error:', e.message);
       return '';
     }
   },
