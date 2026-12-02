@@ -321,6 +321,7 @@ window.kasirApp = () => ({
     purchasePrice: 0,
     sellingPrice: 0,
     category: 'rice_bowl',
+    customCategory: '',
     unit: 'porsi',
     initialStock: 0,
     minStock: 5,
@@ -742,6 +743,7 @@ try {
     // 5. Sinkronkan Kategori dengan Toko Utama & Muat Menu dari Firebase
     this.syncCategoriesWithMainStore();
     this.listenMenuItems();
+    this.autoHealOrphanedMenus();
     this.loadPrinterConfig();
     this.loadAccountingSummary(true);
     await this.loadCOAListFromBackend();
@@ -8676,7 +8678,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const cleanText = String(text).trim();
       let fmt = format;
       if (!fmt) {
-        if (/^\d{13}$/.test(cleanText)) fmt = 'EAN13';
+        if (this.isValidEAN8(cleanText)) fmt = 'EAN8';
+        else if (/^\d{13}$/.test(cleanText)) fmt = 'EAN13';
         else if (/^\d{12}$/.test(cleanText)) fmt = 'UPC';
         else fmt = 'CODE128';
       }
@@ -8697,7 +8700,257 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     }
   },
 
+  /** Generate barcode untuk PDF label — displayValue:false agar tidak ada teks SKU di bawah barcode */
+  generateBarcodePDF(text, format) {
+    if (!text) return '';
+    try {
+      if (typeof window.JsBarcode === 'undefined') return '';
+      const canvas = document.createElement('canvas');
+      const cleanText = String(text).trim();
+      let fmt = format;
+      if (!fmt) {
+        if (this.isValidEAN8(cleanText)) fmt = 'EAN8';
+        else if (/^\d{13}$/.test(cleanText)) fmt = 'EAN13';
+        else if (/^\d{12}$/.test(cleanText)) fmt = 'UPC';
+        else fmt = 'CODE128';
+      }
+      window.JsBarcode(canvas, cleanText, {
+        format: fmt,
+        width: 1.8,
+        height: 42,
+        displayValue: false,
+        fontSize: 12,
+        font: 'monospace',
+        margin: 5,
+        background: '#ffffff'
+      });
+      return canvas.toDataURL('image/png');
+    } catch (e) {
+      console.warn('generateBarcodePDF note:', e.message);
+      return '';
+    }
+  },
+
    /**
+   * Helper: Hash string jadi 4-char uppercase hex (FNV-1a 32-bit)
+   * Deterministik — string sama selalu hasil sama
+   */
+  _hash4(str) {
+    const s = String(str || 'UMUM');
+    let h = 2166136261; // FNV offset basis
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619); // FNV prime
+    }
+    return (h >>> 0).toString(16).toUpperCase().padStart(8, '0').slice(0, 4);
+  },
+
+  /**
+   * ✅ EAN-8 VALIDATION & GENERATION
+   * Validasi format EAN-8 (8 digit angka + check digit valid)
+   */
+  isValidEAN8(code) {
+    const clean = String(code || '').trim().replace(/[^0-9]/g, '');
+    if (!/^\d{8}$/.test(clean)) return false;
+    let sum = 0;
+    for (let i = 0; i < 7; i++) {
+      sum += parseInt(clean[i]) * (i % 2 === 0 ? 3 : 1);
+    }
+    const checkDigit = (10 - (sum % 10)) % 10;
+    return checkDigit === parseInt(clean[7]);
+  },
+
+  /**
+   * Generate valid EAN-8 barcode (8 digit angka dengan check digit valid)
+   * Return 8-digit string
+   */
+  generateEAN8() {
+    const MAX_ATTEMPTS = 50;
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const base7 = String(Math.floor(1000000 + Math.random() * 9000000)).padStart(7, '0');
+      let sum = 0;
+      for (let i = 0; i < 7; i++) {
+        sum += parseInt(base7[i]) * (i % 2 === 0 ? 3 : 1);
+      }
+      const checkDigit = (10 - (sum % 10)) % 10;
+      const ean8 = base7 + checkDigit;
+      const exists = (this.inventoryList || []).some(inv =>
+        inv && (inv.barcode === ean8 || inv.barcodeShort === ean8)
+      );
+      if (!exists) return ean8;
+    }
+    const base7 = String(Date.now() % 10000000).padStart(7, '0');
+    let sum = 0;
+    for (let i = 0; i < 7; i++) {
+      sum += parseInt(base7[i]) * (i % 2 === 0 ? 3 : 1);
+    }
+    const checkDigit = (10 - (sum % 10)) % 10;
+    return base7 + checkDigit;
+  },
+
+  /**
+   * Generate valid EAN-8 from any string (deterministic)
+   * Uses hash of string to generate consistent 8-digit EAN-8
+   */
+  generateEAN8FromString(str) {
+    const s = String(str || '');
+    let hash = 0;
+    for (let i = 0; i < s.length; i++) {
+      hash = ((hash << 5) - hash) + s.charCodeAt(i);
+      hash |= 0;
+    }
+    const base7 = String(Math.abs(hash) % 10000000).padStart(7, '0');
+    let sum = 0;
+    for (let i = 0; i < 7; i++) {
+      sum += parseInt(base7[i]) * (i % 2 === 0 ? 3 : 1);
+    }
+    const checkDigit = (10 - (sum % 10)) % 10;
+    return base7 + checkDigit;
+  },
+
+  /**
+   * Ensure item has valid EAN-8 barcode
+   * If item.barcode is not valid EAN-8, generate new one and persist to Firebase
+   */
+  async ensureBarcodeEAN8(item) {
+    if (!item) return null;
+    if (this.isValidEAN8(item.barcode)) return item.barcode;
+    const newEAN8 = this.generateEAN8();
+    item.barcode = newEAN8;
+    item.barcodeFormat = 'EAN8';
+    item.barcodeShort = newEAN8;
+    if (this._fbDb && this._fbSet && this._fbRef) {
+      try {
+        const ref = this._fbRef(this._fbDb, `inventory/${item.id}`);
+        await this._fbSet(ref, { ...item, barcode: newEAN8, barcodeFormat: 'EAN8', barcodeShort: newEAN8 });
+        console.log(`[EAN8-MIGRATE] Item ${item.id} barcode updated to EAN-8: ${newEAN8}`);
+      } catch (e) { console.warn('[EAN8-MIGRATE] Firebase error:', e); }
+    }
+    try {
+      await fetch(`/inventory/${encodeURIComponent(item.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ barcode: newEAN8, barcodeFormat: 'EAN8', barcodeShort: newEAN8 })
+      });
+    } catch (e) { console.warn('[EAN8-MIGRATE] Backend error:', e); }
+    return newEAN8;
+  },
+
+  /**
+   * AUTO-HEAL: Perbaiki menu yang rusak di Firebase RTDB
+   * Target: Menu yang punya inventoryId tapi tidak punya sku/barcode/BOM
+   * Jalankan sekali saat startup setelah Firebase ready
+   */
+  async autoHealOrphanedMenus() {
+    if (!this._fbDb || !this._fbRef || !this._fbGet || !this._fbSet) {
+      console.log('[AUTO-HEAL] Firebase belum siap, skip');
+      return;
+    }
+
+    try {
+      console.log('[AUTO-HEAL] Memulai pemindaian menu rusak...');
+      
+      const menuRef = this._fbRef(this._fbDb, 'menu_items');
+      const menuSnap = await this._fbGet(menuRef);
+      const menus = menuSnap.val();
+      if (!menus) {
+        console.log('[AUTO-HEAL] Tidak ada menu di Firebase');
+        return;
+      }
+
+      const invRef = this._fbRef(this._fbDb, 'inventory');
+      const invSnap = await this._fbGet(invRef);
+      const inventories = invSnap.val() || {};
+      const invMap = new Map();
+      Object.entries(inventories).forEach(([k, v]) => {
+        invMap.set(v.id || k, { id: v.id || k, ...v });
+      });
+
+      const recipeRef = this._fbRef(this._fbDb, 'recipes');
+      const recipeSnap = await this._fbGet(recipeRef);
+      const recipes = recipeSnap.val() || {};
+
+      let fixedCount = 0;
+
+      for (const [menuId, menu] of Object.entries(menus)) {
+        if (!menu || !menu.id) continue;
+
+        const hasSku = menu.sku && menu.sku.trim();
+        const hasBarcode = menu.barcode && menu.barcode.trim();
+        const hasBarcodeFormat = menu.barcodeFormat && menu.barcodeFormat.trim();
+        const hasRecipe = recipes[menuId] && recipes[menuId].ingredients && recipes[menuId].ingredients.length > 0;
+        const hasInventoryLink = menu.inventoryId && invMap.has(menu.inventoryId);
+
+        const isBroken = menu.inventoryId && (!hasSku || !hasBarcode || !hasBarcodeFormat || !hasRecipe);
+
+        if (isBroken && hasInventoryLink) {
+          const inv = invMap.get(menu.inventoryId);
+          console.log(`[AUTO-HEAL] Memperbaiki menu: ${menu.name} (${menuId})`);
+
+          const updates = {};
+          
+          if (inv.sku && !hasSku) updates.sku = inv.sku;
+          
+          let invBarcode = inv.barcode;
+          if (!this.isValidEAN8(invBarcode)) {
+            invBarcode = this.generateEAN8();
+            try {
+              const invRef = this._fbRef(this._fbDb, `inventory/${inv.id}`);
+              await this._fbSet(invRef, { ...inv, barcode: invBarcode, barcodeFormat: 'EAN8', barcodeShort: invBarcode });
+              console.log(`[AUTO-HEAL] Inventory ${inv.id} barcode migrated to EAN8: ${invBarcode}`);
+            } catch (e) { console.warn('[AUTO-HEAL] Inventory update error:', e); }
+          }
+          
+          if (invBarcode && !hasBarcode) updates.barcode = invBarcode;
+          if (inv.barcodeFormat && !hasBarcodeFormat) updates.barcodeFormat = 'EAN8';
+          if (inv.skuSource) updates.skuSource = inv.skuSource;
+
+          if (Object.keys(updates).length > 0) {
+            const menuRef = this._fbRef(this._fbDb, `menu_items/${menuId}`);
+            await this._fbSet(menuRef, updates);
+            fixedCount++;
+            console.log(`[AUTO-HEAL] ✅ Menu ${menu.name} diperbarui:`, updates);
+          }
+
+          if (!hasRecipe) {
+            const newRecipe = {
+              menuId: menuId,
+              menuName: menu.name,
+              isComposite: false,
+              barcode: invBarcode || '',
+              components: [],
+              ingredients: [
+                { itemId: menu.inventoryId, amount: 1, unit: inv.unit || 'porsi' }
+              ]
+            };
+            const recipeRef = this._fbRef(this._fbDb, `recipes/${menuId}`);
+            await this._fbSet(recipeRef, newRecipe);
+            console.log(`[AUTO-HEAL] ✅ Recipe dibuat untuk ${menu.name}`);
+          }
+
+          const localMenuIdx = this.menuList.findIndex(m => m.id === menuId);
+          if (localMenuIdx >= 0) {
+            this.menuList[localMenuIdx] = { ...this.menuList[localMenuIdx], ...updates };
+            if (!this.menuRecipes[menuId]) {
+              this.menuRecipes[menuId] = { ingredients: [{ itemId: menu.inventoryId, amount: 1, unit: inv.unit || 'porsi' }] };
+            }
+          }
+        }
+      }
+
+      if (fixedCount > 0) {
+        console.log(`[AUTO-HEAL] ✅ Selesai! ${fixedCount} menu diperbaiki.`);
+        this.showToast(`Auto-heal: ${fixedCount} menu rusak diperbaiki`, 'success');
+      } else {
+        console.log('[AUTO-HEAL] Tidak ada menu rusak yang ditemukan.');
+      }
+
+    } catch (err) {
+      console.error('[AUTO-HEAL] Error:', err);
+    }
+  },
+
+  /**
    * Helper: Hash string jadi 4-char uppercase hex (FNV-1a 32-bit)
    * Deterministik — string sama selalu hasil sama
    */
@@ -9194,6 +9447,15 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     const beli = Number(this.preRegisterForm.purchasePrice) || 0;
     const jual = Number(this.preRegisterForm.sellingPrice) || Math.round(beli * 1.2);
 
+    // Handle custom category
+    let category = this.preRegisterForm.category || 'rice_bowl';
+    if (category === '__custom__' && this.preRegisterForm.customCategory) {
+      category = this.preRegisterForm.customCategory.trim();
+    }
+
+    // Generate EAN-8 barcode
+    const ean8 = this.generateEAN8();
+
     // 1. Buat Item Inventori Kosong (Stok 0, belum di-receive)
     const newInvItem = {
       id: itemId,
@@ -9207,13 +9469,13 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       isCountable: true,
       sku: this.preRegisterForm.sku,
       skuSource: 'internal',
-      barcode: this.preRegisterForm.sku,
-      barcodeFormat: 'CODE128',
+      barcode: ean8,
+      barcodeFormat: 'EAN8',
       supplierId: this.preRegisterForm.supplierId,
       supplierName: supName,
       isReadyToSell: true,
       linkedMenuId: menuId,
-      barcodeShort: this.generateShortCode(),   // ✅ Opsi C: 8-digit short code
+      barcodeShort: ean8,
       createdAt: Date.now()
     };
 
@@ -9221,7 +9483,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     const newMenuItem = {
       id: menuId,
       name: menuTitle,
-      category: this.preRegisterForm.category || 'rice_bowl',
+      category: category,
       price: jual,
       cost: beli,
       desc: `Produk titipan konsinyasi dari ${supName}`,
