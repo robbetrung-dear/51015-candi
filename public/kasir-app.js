@@ -561,6 +561,7 @@ window.kasirApp = () => ({
     menuId: '',
     menuName: '',
     ingredients: []
+    sku: '' // ✅ TAMBAHKAN BARIS INI
   },
   menuRecipes: {}, // { menuId: { ingredients: [...] } }
   postponedReconcileIds: (() => {
