@@ -3802,7 +3802,7 @@
     class="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div 
       @click.away="cashModal = false" 
-      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5">
+      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5 max-h-[80vh] overflow-y-auto">
       
       <!-- Tombol Kembali / Tutup -->
       <button 
@@ -4003,7 +4003,7 @@
     class="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div 
       @click.away="transferModal = false" 
-      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5">
+      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5 max-h-[80vh] overflow-y-auto">
       
       <button 
         type="button" 
@@ -4119,7 +4119,7 @@
     class="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div 
       @click.away="splitModal = false" 
-      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5">
+      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5 max-h-[80vh] overflow-y-auto">
       
       <button 
         type="button" 
@@ -4621,7 +4621,7 @@
     class="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div 
       @click.away="closeShiftModal = false" 
-      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5">
+      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5 max-h-[80vh] overflow-y-auto">
       
       <button 
         type="button" 
@@ -4695,7 +4695,7 @@
     class="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div 
       @click.away="reconcileModal = false" 
-      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5">
+      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5 max-h-[80vh] overflow-y-auto">
       
       <button 
         type="button" 
@@ -4829,7 +4829,7 @@
     class="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div 
       @click.away="editStockModal = false" 
-      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5">
+      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5 max-h-[80vh] overflow-y-auto">
       
       <button 
         type="button" 
@@ -5084,7 +5084,7 @@
     class="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div 
       @click.away="addInventoryModal = false" 
-      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5">
+      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-5 max-h-[80vh] overflow-y-auto">
       
       <button 
         type="button" 
@@ -5342,7 +5342,7 @@
     class="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
     <div 
       @click.away="productModal = false" 
-      class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-4">
+      class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative transition-all space-y-4 max-h-[80vh] overflow-y-auto">
       
       <button 
         type="button" 
@@ -7257,12 +7257,19 @@
               x-model="preRegisterForm.category" 
               @change="onPreRegisterNameOrSupplierChange()" 
               class="w-full min-h-[42px] px-3 rounded-xl border border-stone-300 bg-stone-50 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="rice_bowl">Rice Bowl / Makanan</option>
-              <option value="drink">Minuman</option>
-              <option value="snack">Cemilan / Snack</option>
-              <option value="dessert">Dessert</option>
-              <option value="mie">Mie &amp; Pasta</option>
+              <template x-for="cat in getAvailableMenuCategories()" :key="cat.id">
+                <option :value="cat.id" x-text="cat.name"></option>
+              </template>
+              <option value="__custom__">+ Tambah Kategori Baru...</option>
             </select>
+            <template x-if="preRegisterForm.category === '__custom__'">
+              <input
+                type="text"
+                x-model="preRegisterForm.customCategory"
+                placeholder="Tulis nama kategori baru..."
+                class="w-full min-h-[42px] mt-1.5 px-3 rounded-xl border border-indigo-400 bg-indigo-50/40 text-xs font-bold text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </template>
           </div>
         </div>
 
