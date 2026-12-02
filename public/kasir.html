@@ -7280,7 +7280,7 @@
   class="w-full min-h-[42px] px-3 rounded-xl border border-stone-300 bg-stone-50 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
   
   <!-- Looping dari localStorage -->
-  <template x-for="cat in getAvailableMenuCategories()" :key="cat">
+  <template x-for="cat in getAvailableMenuCategories()" :key="cat.id || cat">
     <option :value="cat" x-text="cat"></option>
   </template>
   
