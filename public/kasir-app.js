@@ -6188,7 +6188,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       price: Number(menu.price) || 0,
       desc: menu.desc || '',
       showOnMain: menu.showOnMain !== false,
-      ingredients: JSON.parse(JSON.stringify(existingRecipe.ingredients || []))
+      ingredients: JSON.parse(JSON.stringify(existingRecipe.ingredients || [])),
+      sku: menu.sku || menu.barcode || '' // ✅ TAMBAHKAN BARIS INI
     };
     this.productModal = true;
   },
