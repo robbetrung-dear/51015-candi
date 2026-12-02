@@ -1,4 +1,4 @@
-/** // Force rebuild V2
+/**
  customKasirTitle: '',
  customKasirSubtitle: '',
  * /public/kasir-app.js — BAGIAN 1 dari 3 (Transaksi & Pembayaran)
