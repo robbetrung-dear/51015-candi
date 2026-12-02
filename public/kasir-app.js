@@ -6593,6 +6593,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       desc: '',
       image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400',
       showOnMain: true,
+      sku: '',             // ✅ TAMBAHKAN BARIS INI
+      menuType: 'single',  // ✅ TAMBAHKAN BARIS INI
       ingredients: defaultItem ? [{ 
         itemId: defaultItem.id, 
         amount: defaultItem.unit === 'kg' ? 0.1 : 1,
@@ -6606,6 +6608,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
    * Tambah Menu Baru & Sinkronisasi ke Firebase RTDB + Local Store
    */
   async tambahMenuBaru(form) {
+     // ✅ Otomatis generate SKU jika belum diisi
+    if (!form.sku) {
+      if (this.recipeForm && this.recipeForm.ingredients && this.recipeForm.ingredients.length > 0) {
+        form.sku = this.generateMenuSKUFromBOM();
+      } else {
+        form.sku = this.generateEAN8();
+      }
+    }
     const name = (form.name || '').trim();
     let category = (form.category || 'rice_bowl').trim();
     if (category === '__custom__' && form.customCategory) {
