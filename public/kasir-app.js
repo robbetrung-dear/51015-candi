@@ -560,7 +560,7 @@ window.kasirApp = () => ({
   recipeForm: {
     menuId: '',
     menuName: '',
-    ingredients: []
+    ingredients: [],
     sku: '' // ✅ TAMBAHKAN BARIS INI
   },
   menuRecipes: {}, // { menuId: { ingredients: [...] } }
