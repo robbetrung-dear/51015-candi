@@ -1360,6 +1360,22 @@ try {
         if (stored) cfg = JSON.parse(stored);
       } catch (e) {}
 
+            // ✅ Jika localStorage kosong, coba ambil dari API
+      if (!cfg || !cfg.apiKey) {
+        try {
+          const res = await fetch('/api/firebase-config');
+          if (res.ok) {
+            cfg = await res.json();
+            // Simpan ke localStorage agar tidak perlu fetch ulang
+            localStorage.setItem('dapur_firebase_custom_config', JSON.stringify(cfg));
+            console.log('[FB-INIT] Config fetched from API successfully');
+          }
+        } catch (e) {
+          console.warn('[FB-INIT] Gagal fetch config dari API:', e);
+        }
+      }
+
+      // Jika masih kosong setelah fetch, baru throw error
       if (!cfg || !cfg.apiKey) {
         const errMsg = '[FB-INIT] Firebase config tidak tersedia: /api/firebase-config gagal dan tidak ada custom config di localStorage.';
         console.error(errMsg);
