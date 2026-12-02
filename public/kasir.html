@@ -1780,58 +1780,60 @@
           </div>
 
           <!-- ✅ HEADER INVENTORY YANG SUDAH DIPERBAIKI -->
-<div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 w-full mb-4">
-  
+      <!-- ✅ HEADER INVENTORY: SUB-TAB & TOMBOL AKSI -->
+<div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 mb-6 w-full">
+
   <!-- KIRI: Sub-tab Selector -->
   <div class="inline-flex p-1 bg-stone-100 rounded-xl border border-stone-200 overflow-x-auto max-w-full">
-    <!-- Tombol Sub-tab (Bahan Baku, Produk Menu, dll) TETAP DI SINI -->
-    <button type="button" @click="inventoryTab = 'ingredients'" :class="(inventoryTab || 'ingredients') === 'ingredients' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+    <button type="button" @click="inventoryTab = 'ingredients'" :class="(inventoryTab || 'ingredients') === 'ingredients' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3.5 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
       <i class="fa-solid fa-layer-group text-[10px]"></i>
       <span>Bahan Baku / Item</span>
     </button>
-    <button type="button" @click="inventoryTab = 'products'" :class="inventoryTab === 'products' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+    <button type="button" @click="inventoryTab = 'products'" :class="inventoryTab === 'products' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3.5 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
       <i class="fa-solid fa-utensils text-[10px]"></i>
       <span>Produk Menu & Resep</span>
     </button>
-    <button type="button" @click="inventoryTab = 'pembelian'" :class="inventoryTab === 'pembelian' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+    <button type="button" @click="inventoryTab = 'pembelian'" :class="inventoryTab === 'pembelian' ? 'bg-white text-stone-900 font-bold shadow-xs' : 'text-stone-500 font-semibold'" class="px-3.5 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
       <i class="fa-solid fa-truck-ramp-box text-[10px]"></i>
       <span>Pembelian Bahan</span>
     </button>
   </div>
 
   <!-- KANAN: Tombol Aksi -->
-  <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-    <button type="button" @click="openTransactionHistoryModal()" class="min-h-[40px] px-3 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+  <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
+    <button type="button" @click="openTransactionHistoryModal()" class="min-h-[40px] px-3.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
       <i class="fa-solid fa-clock-rotate-left text-stone-500"></i> Log Riwayat
     </button>
-    <button type="button" @click="document.getElementById('csvFileInput')?.click()" class="min-h-[40px] px-3 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+    <button type="button" @click="document.getElementById('csvFileInput')?.click()" class="min-h-[40px] px-3.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
       <i class="fa-solid fa-file-csv text-stone-500"></i> Export CSV
     </button>
-    <button type="button" @click="document.getElementById('csvFileInput')?.click()" class="min-h-[40px] px-3 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+    <button type="button" @click="document.getElementById('csvFileInput')?.click()" class="min-h-[40px] px-3.5 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
       <i class="fa-solid fa-file-import text-blue-500"></i> Import CSV
     </button>
     
+    <!-- Garis Pemisah Vertikal (Hanya Desktop) -->
+    <div class="hidden xl:block w-px h-6 bg-stone-300 mx-1"></div>
+
     <!-- Tombol Utama -->
-    <div class="flex items-center gap-2 w-full sm:w-auto mt-2 lg:mt-0 border-t lg:border-t-0 lg:border-l border-stone-200 pt-2 lg:pt-0 lg:pl-3">
-      <button type="button" @click="openAddMenuModal()" class="min-h-[40px] px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer flex-1 sm:flex-initial">
-        <i class="fa-solid fa-plus"></i> + Tambah Menu
-      </button>
-      <button type="button" @click="openAddInventoryModal()" class="min-h-[40px] px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer flex-1 sm:flex-initial">
-        <i class="fa-solid fa-box"></i> + Bahan Baku
-      </button>
-      <button type="button" @click="openPreRegisterModal()" class="min-h-[40px] px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm flex-1 sm:flex-initial">
-        <i class="fa-solid fa-tag"></i> Pre-Register
-      </button>
-      <button type="button" @click="openScanReceiveModal()" class="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm flex-1 sm:flex-initial">
-        <i class="fa-solid fa-camera"></i> Scan
-      </button>
-      <button type="button" @click="openSettlementModal()" class="min-h-[40px] px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm flex-1 sm:flex-initial">
-        <i class="fa-solid fa-lock"></i> Settlement
-      </button>
-    </div>
+    <button type="button" @click="openAddMenuModal()" class="min-h-[40px] px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+      <i class="fa-solid fa-plus"></i> + Tambah Menu
+    </button>
+    <button type="button" @click="openAddInventoryModal()" class="min-h-[40px] px-3.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+      <i class="fa-solid fa-box"></i> + Bahan Baku
+    </button>
+    <button type="button" @click="openPreRegisterModal()" class="min-h-[40px] px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm">
+      <i class="fa-solid fa-tag"></i> Pre-Register
+    </button>
+    <button type="button" @click="openScanReceiveModal()" class="min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm">
+      <i class="fa-solid fa-camera"></i> Scan
+    </button>
+    <button type="button" @click="openSettlementModal()" class="min-h-[40px] px-3.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm">
+      <i class="fa-solid fa-lock"></i> Settlement
+    </button>
   </div>
 
-
+</div>
+<!-- ⚠️ JANGAN TAMBAHKAN </div> LAGI DI SINI -->
         <!-- TAMPILAN 1: PRODUK & RESEP BAHAN BAKU -->
         <div x-show="inventoryTab === 'products'" class="space-y-4">
           <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
