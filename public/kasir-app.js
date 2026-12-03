@@ -6227,8 +6227,19 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   /**
    * Simpan formulasi resep produk ke server
    */
-  async saveProductRecipe() {
+    async saveProductRecipe() {
     if (!this.recipeForm.menuId) return;
+    
+    // ✅ TASK 3 - Jalur 1: Validasi BOM wajib diisi untuk menu manual
+    const rawIngs = Array.isArray(this.recipeForm.ingredients) ? this.recipeForm.ingredients : [];
+    const validIngredients = rawIngs
+      .filter(ing => ing && ing.itemId && Number(ing.amount) > 0);
+    
+    if (validIngredients.length === 0) {
+      this.showToast('Bahan baku (BOM) wajib diisi minimal 1 item!', 'error');
+      return;
+    }
+
     try {
       const menuId = this.recipeForm.menuId;
       const updatedName = (this.recipeForm.menuName || '').trim() || 'Menu';
@@ -6238,7 +6249,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const updatedShowOnMain = this.recipeForm.showOnMain !== false;
 
       // 1. Update menu item in local menuList
-      const menuObj = this.menuList.find(m => m.id === menuId);
+     const menuObj = this.menuList.find(m => m.id === menuId);
       if (menuObj) {
         menuObj.name = updatedName;
         menuObj.category = updatedCategory;
@@ -8781,7 +8792,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
-  generateBarcodePDF(text, format) {
+    generateBarcodePDF(text, format) {
     if (!text) return '';
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
@@ -9565,7 +9576,11 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       isConsignment: true,
       supplierId: this.preRegisterForm.supplierId,
       supplierName: supName,
-      active: true
+           active: true,
+      // Stok awal 0 untuk konsinyasi (stok fisik masuk lewat Scan Bahan Masuk)
+      stock: 0,
+      stok: 0,
+      showOnMain: this.preRegisterForm.showOnMain ? true : false // Sync ke landing page
     };
 
     try {
@@ -9599,9 +9614,42 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         } catch(e){}
       }
 
+      // ✅ C. Auto-Buat BOM: Otomatis buatkan 1 komponen resep di Firebase /recipes/{menuId}
+      const newRecipe = {
+        menuId: menuId,
+        menuName: menuTitle,
+        isComposite: false,
+        barcode: ean8,
+        components: [],
+        ingredients: [
+          {
+            itemId: itemId,
+            amount: 1,
+            unit: this.preRegisterForm.unit || 'porsi'
+          }
+        ]
+      };
+
+      // Simpan resep ke Firebase
+      if (this._fbDb && this._fbSet && this._fbRef) {
+        try {
+          const recipeRef = this._fbRef(this._fbDb, `recipes/${menuId}`);
+          await this._fbSet(recipeRef, newRecipe);
+        } catch(e){}
+      }
+
+      // Simpan resep ke localStorage
+      this.menuRecipes[menuId] = newRecipe;
+      try {
+        localStorage.setItem('dapur_menu_recipes', JSON.stringify(this.menuRecipes));
+        if (this.preRegisterForm.showOnMain) {
+          localStorage.setItem('dapur_menu_list', JSON.stringify(this.menuList));
+        }
+      } catch(e){}
+
       this.showToast(`Produk konsinyasi "${menuTitle}" berhasil didaftarkan!`, 'success');
       this.preRegisterModal = false;
-
+     
       // Cetak label langsung jika dipilih
       if (this.preRegisterForm.autoPrintBarcode) {
         this.printBarcodeLabel(newInvItem, '25x15', 30);
