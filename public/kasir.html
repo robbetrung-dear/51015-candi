@@ -7076,7 +7076,7 @@
 
       <!-- Preview Item & Barcode -->
       <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3 text-center">
-        <h4 class="font-black text-sm text-stone-900" x-text="barcodeLabelItem?.name"></h4>
+        <h4 class="font-black text-sm text-stone-900" [REPLACE] x-text="barcodeLabelItem?.name || barcodeLabelItem?.menuName || 'Tanpa Nama'"></h4>
                 <div class="bg-white p-3 rounded-xl border border-stone-200 inline-block shadow-xs">
           <img 
   :src="generateBarcodeDataURL(
