@@ -9357,7 +9357,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(8);
           doc.setTextColor(30, 30, 30);
-          const title = item.name.length > 24 ? item.name.slice(0, 22) + '...' : item.name;
+          const itemName = item.name || item.menuName || 'Tanpa Nama';
+          const title = itemName.length > 24 ? itemName.slice(0, 22) + '...' : itemName;
           doc.text(title, x + (labelW / 2), y + 5, { align: 'center' });
 
           // Gambar barcode
