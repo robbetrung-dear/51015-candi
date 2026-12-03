@@ -9369,7 +9369,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         }
       }
 
-      doc.save(`label_barcode_${item.name.replace(/[^a-zA-Z0-9]/g, '_')}_${size}.pdf`);
+      const safeName = (item.name || item.menuName || 'menu').replace(/[^a-zA-Z0-9]/g, '_');
+      doc.save(`label_barcode_${safeName}_${size}.pdf`);
       this.showToast(`Label barcode berhasil diunduh (${printed} label)`, 'success');
       this.barcodeLabelModal = false;
     } catch (err) {
