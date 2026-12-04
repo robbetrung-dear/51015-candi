@@ -7137,13 +7137,20 @@ class="h-9 px-3 rounded-lg bg-white border border-stone-300 text-stone-700 font-
         />
       </div>
 
-      <!-- Footer Tombol Cetak -->
+            <!-- Footer Tombol Cetak -->
       <div class="flex items-center justify-end gap-2 pt-3 border-t border-stone-100">
         <button 
           type="button" 
           @click="barcodeLabelModal = false" 
           class="h-10 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition cursor-pointer">
           Batal
+        </button>
+        <button 
+          type="button" 
+          @click="generateAndDownloadSinglePDF()" 
+          class="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center gap-2 transition cursor-pointer shadow-xs shadow-indigo-600/20">
+          <i class="fa-solid fa-file-image"></i>
+          <span>Unduh PDF (1 Label HD)</span>
         </button>
         <button 
           type="button" 
