@@ -8792,14 +8792,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
-        generateBarcodePDF(text, format) {
+          generateBarcodePDF(text, format) {
     if (!text) return '';
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
       const canvas = document.createElement('canvas');
+      // ✅ PAKSA GUNAKAN TEKS ASLI (TANPA EKSTRAK EAN8)
       const cleanText = String(text).trim(); 
       
-      // ✅ Jangan paksa EAN8, gunakan format yang dikirim (CODE128)
       let fmt = format || 'CODE128'; 
       
       window.JsBarcode(canvas, cleanText, {
@@ -8808,7 +8808,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         height: 150,
         displayValue: true,
         fontSize: 28,
-        margin: 20,
+        margin: 5, // ✅ Jarak lebih rapat
         background: '#ffffff'
       });
       return canvas.toDataURL('image/png');
@@ -9316,18 +9316,9 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
 
         try {
       // ✅ Opsi C: pakai barcodeShort untuk item internal
-      let code, format;
-      if (item.skuSource === 'external') {
-        code = item.barcode || item.sku || item.id;
-        format = item.barcodeFormat || 'CODE128';
-      } else {
-        if (!item.barcodeShort) {
-          item.barcodeShort = this.generateShortCode();
-          this._persistShortCode(item);
-        }
-        code = item.barcodeShort;
-        format = 'CODE128';
-      }
+            // ✅ PAKSA GUNAKAN BARCODESHORT (Sama untuk Grid & HD)
+      let code = item.barcodeShort || item.barcode || item.sku || item.id;
+      let format = 'CODE128';
       const barcodeDataUrl = this.generateBarcodeDataURL(code, format);
       if (!barcodeDataUrl) {
         this.showToast('Gagal membentuk data barcode', 'error');
@@ -9394,18 +9385,9 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     }
 
     try {
-      let code, format;
-      if (item.skuSource === 'external') {
-        code = item.barcode || item.sku || item.id;
-        format = item.barcodeFormat || 'CODE128';
-      } else {
-        if (!item.barcodeShort) {
-          item.barcodeShort = this.generateShortCode();
-          this._persistShortCode(item);
-        }
-        code = item.barcodeShort;
-        format = 'CODE128';
-      }
+            // ✅ PAKSA GUNAKAN BARCODESHORT (Sama untuk Grid & HD)
+      let code = item.barcodeShort || item.barcode || item.sku || item.id;
+      let format = 'CODE128';
 
       const barcodeDataUrl = this.generateBarcodePDF(code, format);
       if (!barcodeDataUrl) {
@@ -9423,13 +9405,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16); // ✅ Ukuran font diperkecil agar proporsional
       doc.setTextColor(30, 30, 30);
-      // ✅ Jarak didekatkan (dari -25 menjadi -15)
-      doc.text(itemName, centerX, centerY - 15, { align: 'center', maxWidth: 180 });
+         // ✅ Jarak nama lebih rapat (-10)
+   doc.text(itemName, centerX, centerY - 10, { align: 'center', maxWidth: 180 });
 
-      const barcodeW = 80;
-      const barcodeH = 35;
-      // Barcode diletakkan tepat di tengah
-      doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 5, barcodeW, barcodeH);
+   const barcodeW = 80;
+   const barcodeH = 35;
+   
+   // ✅ Barcode diletakkan tepat di bawah nama
+   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY, barcodeW, barcodeH);
 
       // ✅ Teks SKU manual dihapus karena angka sudah muncul otomatis di bawah barcode
 
