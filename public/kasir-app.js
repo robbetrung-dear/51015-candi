@@ -8762,31 +8762,25 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
      /** 
    * ✅ Generate SKU & Barcode untuk Menu Baru berdasarkan BOM (Komposisi Bahan Baku)
    */
-  generateMenuSKUFromBOM() {
-    // ✅ PERBAIKAN: Baca dari newMenuForm.ingredients, bukan recipeForm
+     generateMenuSKUFromBOM() {
+    // ✅ Validasi: Pastikan bahan baku sudah diisi
     if (!this.newMenuForm || !this.newMenuForm.ingredients || this.newMenuForm.ingredients.length === 0) {
       this.showToast('Tambahkan minimal 1 bahan baku di komposisi terlebih dahulu.', 'error');
       return '';
     }
 
-    // Ambil komponen pertama
-    const firstIngredient = this.newMenuForm.ingredients[0];
-    
-    // ✅ PERBAIKAN: Cari berdasarkan itemId, bukan inventoryId
-    const invItem = this.inventoryList.find(inv => inv.id === firstIngredient.itemId);
-    
-    if (invItem) {
-      const rawCode = invItem.barcode || invItem.sku || '';
-      const ean8 = this.extractEAN8FromSKU(rawCode);
-      
-      if (ean8) {
-        this.showToast('SKU & Barcode berhasil digenerate dari bahan baku!', 'success');
-        return ean8;
-      }
+    // ✅ Selalu buat barcode unik 8-digit baru untuk setiap menu.
+    // JANGAN mengambil barcode dari bahan baku agar tidak bentrok (Barcode Collision).
+    let newCode = '';
+    if (typeof this.generateEAN8 === 'function') {
+      newCode = this.generateEAN8();
+    } else {
+      // Fallback jika generateEAN8 tidak ditemukan
+      newCode = Math.floor(10000000 + Math.random() * 90000000).toString();
     }
     
-    // Fallback: Jika bahan baku tidak punya barcode, generate acak
-    return this.generateEAN8();
+    this.showToast('SKU & Barcode unik berhasil digenerate untuk menu ini!', 'success');
+    return newCode;
   },
 
   /** 
