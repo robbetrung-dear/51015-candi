@@ -665,10 +665,44 @@ window.kasirApp = () => ({
       this.updateRealtimeClock();
     }, 1000);
 
-    // 3. Listener Online/Offline untuk Sync Antrian Transaksi Lokal
+        // 3. Listener Online/Offline untuk Sync Antrian Transaksi Lokal
     window.addEventListener('online', () => {
       this.showToast('Koneksi internet kembali online. Memeriksa antrian transaksi...', 'notify');
       this.syncPendingTransactions();
+    });
+
+    // 3b. HID Scanner Listener (USB/Bluetooth HID - works like keyboard)
+    this.hidBuffer = '';
+    this.hidTimeout = null;
+    window.addEventListener('keydown', (e) => {
+      // Abaikan jika user sedang mengetik di input/textarea
+      const active = document.activeElement;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
+        return;
+      }
+      // Abaikan modifier keys saja (Shift, Ctrl, Alt, Meta)
+      if (e.key.length > 1 && e.key !== 'Enter') {
+        return;
+      }
+      if (e.key === 'Enter') {
+        // Enter = akhir barcode dari scanner HID
+        if (this.hidBuffer.length >= 4) { // minimal 4 char barcode
+          const code = this.hidBuffer.trim();
+          this.hidBuffer = '';
+          if (this.hidTimeout) { clearTimeout(this.hidTimeout); this.hidTimeout = null; }
+          this.handleScanResult(code);
+        } else {
+          this.hidBuffer = '';
+        }
+        return;
+      }
+      // Tampung karakter biasa (angka/huruf)
+      if (e.key.length === 1) {
+        this.hidBuffer += e.key;
+        // Reset buffer kalau terlalu lama (bukan scanner)
+        if (this.hidTimeout) clearTimeout(this.hidTimeout);
+        this.hidTimeout = setTimeout(() => { this.hidBuffer = ''; }, 100); // ✅ 100ms lebih aman untuk Bluetooth
+      }
     });
 
     // 4. Inisialisasi Koneksi Firebase Realtime Database
@@ -9222,7 +9256,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   /**
    * Callback scan berhasil
    */
-  _onScanSuccess(decodedText) {
+    _onScanSuccess(decodedText) {
     const text = String(decodedText || '').trim();
     if (!text) return;
     this.playSound('success');
@@ -9231,6 +9265,12 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       this.scanModal._onScanned(text);
     }
     this.closeScanModal();
+  },
+
+  handleScanResult(text) {
+    const code = String(text || '').trim();
+    if (!code) return;
+    this._onScanSuccess(code);
   },
 
   /**
