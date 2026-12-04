@@ -8792,16 +8792,19 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
-      generateBarcodePDF(text, format) {
+        generateBarcodePDF(text, format) {
     if (!text) return '';
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
       const canvas = document.createElement('canvas');
-      const cleanText = this.extractEAN8FromSKU(text) || String(text).trim(); 
+      const cleanText = String(text).trim(); 
+      
+      // ✅ Gunakan format yang dikirim (CODE128 / EAN8), jangan dipaksa EAN8
+      let fmt = format || 'CODE128';
       
       // Resolusi tinggi untuk PDF Grid & Single Label HD
       window.JsBarcode(canvas, cleanText, {
-        format: 'EAN8',
+        format: fmt,
         width: 5,
         height: 150,
         displayValue: true,
@@ -9417,21 +9420,19 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const centerX = pageWidth / 2;
       const centerY = pageHeight / 2;
 
-      const itemName = item.name || item.menuName || 'Tanpa Nama';
+       const itemName = item.name || item.menuName || 'Tanpa Nama';
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
+      doc.setFontSize(22); // Nama produk dibuat lebih besar
       doc.setTextColor(30, 30, 30);
-      doc.text(itemName, centerX, centerY - 35, { align: 'center', maxWidth: 180 });
+      // Jarak nama produk didekatkan ke barcode
+      doc.text(itemName, centerX, centerY - 25, { align: 'center', maxWidth: 180 });
 
       const barcodeW = 80;
-      const barcodeH = 40;
-      doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 20, barcodeW, barcodeH);
+      const barcodeH = 35;
+      // Barcode diletakkan tepat di tengah
+      doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 5, barcodeW, barcodeH);
 
-      const skuText = item.sku || item.barcode || item.id || 'SKU-TIDAK-ADA';
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(12);
-      doc.setTextColor(80, 80, 80);
-      doc.text(skuText, centerX, centerY + 28, { align: 'center' });
+      // ✅ Teks SKU manual dihapus karena angka sudah muncul otomatis di bawah barcode
 
       const safeName = (item.name || item.menuName || 'menu').replace(/[^a-zA-Z0-9]/g, '_');
       doc.save(`label_barcode_${safeName}_single_hd.pdf`);
