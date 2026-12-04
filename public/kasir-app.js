@@ -8793,14 +8793,17 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
       generateBarcodePDF(text, format) {
-    if (!text) return '';
+    // ✅ FAILSAFE: Cegah crash jika text kosong
+    let cleanText = String(text || '').trim();
+    if (!cleanText) cleanText = '12345678';
+    
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
       const canvas = document.createElement('canvas');
-      // ✅ PAKSA GUNAKAN TEKS ASLI (TANPA EKSTRAK EAN8)
-      const cleanText = String(text).trim(); 
       
       let fmt = format || 'CODE128'; 
+      // Paksa CODE128 jika teks terlalu panjang untuk EAN8
+      if (fmt === 'EAN8' && cleanText.length !== 8) fmt = 'CODE128';
       
       window.JsBarcode(canvas, cleanText, {
         format: fmt,
@@ -8808,7 +8811,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         height: 150,
         displayValue: true,
         fontSize: 28,
-        margin: 5, // ✅ Jarak lebih rapat
+        margin: 5, 
         background: '#ffffff'
       });
       return canvas.toDataURL('image/png');
@@ -9316,9 +9319,20 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
 
         try {
       // ✅ Opsi C: pakai barcodeShort untuk item internal
-                  // ✅ AMBIL BARCODE DARI UI ATAU EKSTRAK DARI SKU (STATIS & KONSISTEN)
-      let code = item.barcode || item.barcodeShort || this.extractEAN8FromSKU(item.sku) || item.id;
-      let format = 'CODE128'; // Gunakan CODE128 agar angkanya tidak diubah sistem
+                        // ✅ AMBIL BARCODE PENDEK (8 DIGIT) & CEGAH CRASH
+      let code = item.barcodeShort;
+      if (!code && item.sku) {
+        try { code = this.extractEAN8FromSKU(item.sku); } catch(e) {}
+      }
+      if (!code) code = item.barcode;
+      if (!code) code = item.id || '12345678';
+      
+      // Jika code masih panjang, paksa potong jadi 8 digit terakhir
+      if (String(code).length > 15) {
+        code = String(item.id || '12345678').slice(-8);
+      }
+      code = String(code).trim();
+      let format = 'CODE128';
       const barcodeDataUrl = this.generateBarcodeDataURL(code, format);
       if (!barcodeDataUrl) {
         this.showToast('Gagal membentuk data barcode', 'error');
@@ -9385,9 +9399,20 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     }
 
     try {
-                  // ✅ AMBIL BARCODE DARI UI ATAU EKSTRAK DARI SKU (STATIS & KONSISTEN)
-      let code = item.barcode || item.barcodeShort || this.extractEAN8FromSKU(item.sku) || item.id;
-      let format = 'CODE128'; // Gunakan CODE128 agar angkanya tidak diubah sistem
+                        // ✅ AMBIL BARCODE PENDEK (8 DIGIT) & CEGAH CRASH
+      let code = item.barcodeShort;
+      if (!code && item.sku) {
+        try { code = this.extractEAN8FromSKU(item.sku); } catch(e) {}
+      }
+      if (!code) code = item.barcode;
+      if (!code) code = item.id || '12345678';
+      
+      // Jika code masih panjang, paksa potong jadi 8 digit terakhir
+      if (String(code).length > 15) {
+        code = String(item.id || '12345678').slice(-8);
+      }
+      code = String(code).trim();
+      let format = 'CODE128';
 
       const barcodeDataUrl = this.generateBarcodePDF(code, format);
       if (!barcodeDataUrl) {
