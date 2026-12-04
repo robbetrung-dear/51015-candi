@@ -8792,20 +8792,21 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
-    generateBarcodePDF(text, format) {
+      generateBarcodePDF(text, format) {
     if (!text) return '';
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
       const canvas = document.createElement('canvas');
       const cleanText = this.extractEAN8FromSKU(text) || String(text).trim(); 
       
+      // Resolusi tinggi untuk PDF Grid & Single Label HD
       window.JsBarcode(canvas, cleanText, {
         format: 'EAN8',
-        width: 1.8,
-        height: 42,
-        displayValue: false, // ✅ MATIKAN TEKS ANGKA DI BAWAH BARCODE
-        fontSize: 0,
-        margin: 10,
+        width: 5,
+        height: 150,
+        displayValue: true,
+        fontSize: 28,
+        margin: 20,
         background: '#ffffff'
       });
       return canvas.toDataURL('image/png');
@@ -9371,11 +9372,74 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
 
       const safeName = (item.name || item.menuName || 'menu').replace(/[^a-zA-Z0-9]/g, '_');
       doc.save(`label_barcode_${safeName}_${size}.pdf`);
-      this.showToast(`Label barcode berhasil diunduh (${printed} label)`, 'success');
+            this.showToast(`Label barcode berhasil diunduh (${printed} label)`, 'success');
       this.barcodeLabelModal = false;
     } catch (err) {
       console.error('printBarcodeLabel error:', err);
       this.showToast(`Gagal mencetak label: ${err.message}`, 'error');
+    }
+  },
+
+  generateAndDownloadSinglePDF() {
+    const item = this.barcodeLabelItem;
+    if (!item) {
+      this.showToast('Item tidak ditemukan', 'error');
+      return;
+    }
+    if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
+      this.showToast('Pustaka jsPDF belum termuat', 'error');
+      return;
+    }
+
+    try {
+      let code, format;
+      if (item.skuSource === 'external') {
+        code = item.barcode || item.sku || item.id;
+        format = item.barcodeFormat || 'CODE128';
+      } else {
+        if (!item.barcodeShort) {
+          item.barcodeShort = this.generateShortCode();
+          this._persistShortCode(item);
+        }
+        code = item.barcodeShort;
+        format = 'CODE128';
+      }
+
+      const barcodeDataUrl = this.generateBarcodePDF(code, format);
+      if (!barcodeDataUrl) {
+        this.showToast('Gagal membentuk data barcode HD', 'error');
+        return;
+      }
+
+      const doc = new window.jspdf.jsPDF('p', 'mm', 'a4');
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const centerX = pageWidth / 2;
+      const centerY = pageHeight / 2;
+
+      const itemName = item.name || item.menuName || 'Tanpa Nama';
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(30, 30, 30);
+      doc.text(itemName, centerX, centerY - 35, { align: 'center', maxWidth: 180 });
+
+      const barcodeW = 80;
+      const barcodeH = 40;
+      doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 20, barcodeW, barcodeH);
+
+      const skuText = item.sku || item.barcode || item.id || 'SKU-TIDAK-ADA';
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(12);
+      doc.setTextColor(80, 80, 80);
+      doc.text(skuText, centerX, centerY + 28, { align: 'center' });
+
+      const safeName = (item.name || item.menuName || 'menu').replace(/[^a-zA-Z0-9]/g, '_');
+      doc.save(`label_barcode_${safeName}_single_hd.pdf`);
+      this.showToast('Label HD (1 label) berhasil diunduh', 'success');
+      this.barcodeLabelModal = false;
+    } catch (err) {
+      console.error('generateAndDownloadSinglePDF error:', err);
+      this.showToast(`Gagal membuat PDF Single Label: ${err.message}`, 'error');
     }
   },
 
