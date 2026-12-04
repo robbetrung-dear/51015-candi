@@ -8799,10 +8799,9 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const canvas = document.createElement('canvas');
       const cleanText = String(text).trim(); 
       
-      // ✅ Gunakan format yang dikirim (CODE128 / EAN8), jangan dipaksa EAN8
-      let fmt = format || 'CODE128';
+      // ✅ Jangan paksa EAN8, gunakan format yang dikirim (CODE128)
+      let fmt = format || 'CODE128'; 
       
-      // Resolusi tinggi untuk PDF Grid & Single Label HD
       window.JsBarcode(canvas, cleanText, {
         format: fmt,
         width: 5,
@@ -9420,12 +9419,12 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const centerX = pageWidth / 2;
       const centerY = pageHeight / 2;
 
-       const itemName = item.name || item.menuName || 'Tanpa Nama';
+            const itemName = item.name || item.menuName || 'Tanpa Nama';
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(22); // Nama produk dibuat lebih besar
+      doc.setFontSize(16); // ✅ Ukuran font diperkecil agar proporsional
       doc.setTextColor(30, 30, 30);
-      // Jarak nama produk didekatkan ke barcode
-      doc.text(itemName, centerX, centerY - 25, { align: 'center', maxWidth: 180 });
+      // ✅ Jarak didekatkan (dari -25 menjadi -15)
+      doc.text(itemName, centerX, centerY - 15, { align: 'center', maxWidth: 180 });
 
       const barcodeW = 80;
       const barcodeH = 35;
