@@ -8792,7 +8792,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
-          generateBarcodePDF(text, format) {
+      generateBarcodePDF(text, format) {
     if (!text) return '';
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
@@ -9316,9 +9316,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
 
         try {
       // ✅ Opsi C: pakai barcodeShort untuk item internal
-            // ✅ PAKSA GUNAKAN BARCODESHORT (Sama untuk Grid & HD)
-      let code = item.barcodeShort || item.barcode || item.sku || item.id;
-      let format = 'CODE128';
+            let code, format;
+      // ✅ Gunakan barcodeShort (8 digit), buat baru jika belum ada
+      if (!item.barcodeShort) {
+        item.barcodeShort = this.generateShortCode();
+        this._persistShortCode(item); // Simpan ke Firebase agar angkanya tidak berubah
+      }
+      code = item.barcodeShort;
+      format = 'CODE128';
       const barcodeDataUrl = this.generateBarcodeDataURL(code, format);
       if (!barcodeDataUrl) {
         this.showToast('Gagal membentuk data barcode', 'error');
@@ -9385,9 +9390,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     }
 
     try {
-            // ✅ PAKSA GUNAKAN BARCODESHORT (Sama untuk Grid & HD)
-      let code = item.barcodeShort || item.barcode || item.sku || item.id;
-      let format = 'CODE128';
+            let code, format;
+      // ✅ Gunakan barcodeShort (8 digit), buat baru jika belum ada
+      if (!item.barcodeShort) {
+        item.barcodeShort = this.generateShortCode();
+        this._persistShortCode(item); // Simpan ke Firebase agar angkanya tidak berubah
+      }
+      code = item.barcodeShort;
+      format = 'CODE128';
 
       const barcodeDataUrl = this.generateBarcodePDF(code, format);
       if (!barcodeDataUrl) {
