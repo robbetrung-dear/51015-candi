@@ -482,7 +482,7 @@
     // Helper functions — didefinisikan DI LUAR return object
     var FB_URL = (window.firebaseConfig && window.firebaseConfig.databaseURL)
       ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
-      : '';
+      : (window.FB_URL || '').replace(/\/+$/, '');
 
     function getLocalDateStr(d) {
       d = d || new Date();
@@ -523,6 +523,12 @@
           this.isUnlocked = false;
           this.authCodeInput = '';
           this.authError = '';
+          // Ensure FB_URL is populated
+          if (!FB_URL && window.firebaseConfig && window.firebaseConfig.databaseURL) {
+            FB_URL = window.firebaseConfig.databaseURL.replace(/\/+$/, '');
+          } else if (!FB_URL && window.FB_URL) {
+            FB_URL = window.FB_URL.replace(/\/+$/, '');
+          }
           try { sessionStorage.removeItem("dapur_admin_session"); } catch (e) {}
           this.setupAutoLockListeners();
         },
@@ -655,31 +661,41 @@
             }
             
 
-            // 3. Transaksi bulan ini — fetch dari Firebase RTDB
+            // 3. Transaksi bulan ini — fetch dari Firebase RTDB (struktur: transactions/YYYY-MM-DD/{ORDER_ID}/tot)
             var now = new Date();
             var yyyy = now.getFullYear();
             var mm = String(now.getMonth() + 1).padStart(2, '0');
-            var monthParam = yyyy + '-' + mm;
+            var startDate = yyyy + '-' + mm + '-01';
+            var endDate = yyyy + '-' + mm + '-' + new Date(yyyy, now.getMonth() + 1, 0).getDate().toString().padStart(2, '0');
 
             try {
-              // Fetch dari Firebase RTDB: transactions/{monthParam}
-              var posRes = await fetch(FB_URL + '/transactions/' + monthParam + '.json');
+              // Query Firebase RTDB menggunakan parameter range tanggal
+              var queryParams = 'orderBy="date"&startAt="' + startDate + '"&endAt="' + endDate + '"';
+              var posRes = await fetch(FB_URL + '/transactions.json?' + queryParams);
               if (posRes.ok) {
                 var posRaw = await posRes.json();
                 var rawList = [];
                 if (posRaw && typeof posRaw === 'object') {
-                  rawList = Object.entries(posRaw).map(function(entry) {
-                    var k = entry[0], v = entry[1] || {};
-                    return Object.assign({}, v, { id: v.id || k });
+                  // Response bertingkat: { "2026-12-05": { "orderId1": {tot: 20000}, ... } }
+                  Object.entries(posRaw).forEach(function(dateEntry) {
+                    var dateKey = dateEntry[0];
+                    var orders = dateEntry[1];
+                    if (orders && typeof orders === 'object') {
+                      Object.entries(orders).forEach(function(orderEntry) {
+                        var orderId = orderEntry[0];
+                        var orderData = orderEntry[1] || {};
+                        rawList.push(Object.assign({}, orderData, { 
+                          id: orderData.id || orderId,
+                          __date: orderData.date || dateKey,
+                          __id: orderId
+                        }));
+                      });
+                    }
                   });
                 }
-                this.posTransactions = rawList.map(function(tx) {
-                  return Object.assign({}, tx, {
-                    __date: tx.date || '',
-                    __id: tx.id || ''
-                  });
-                });
+                this.posTransactions = rawList;
               } else {
+                console.warn('POS transactions fetch failed:', posRes.status);
                 this.posTransactions = [];
               }
             } catch (posErr) {
