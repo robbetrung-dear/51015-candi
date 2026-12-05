@@ -668,26 +668,21 @@
                       list.push(Object.assign({}, v, { id: v.id || k }));
                     }
                   });
-                  // Urutkan manual di client-side
-                  list.sort(function (a, b) {
-                    return new Date(b.iso || b.at || 0) - new Date(a.iso || a.at || 0);
-                  });
-                }
-                this.auditLogs = list;
-              } else {
-                this.auditLogs = [];
+                                  // Urutkan manual di client-side
+                list.sort(function (a, b) {
+                  return new Date(b.iso || b.at || 0) - new Date(a.iso || a.at || 0);
+                });
               }
-            } catch (auditErr) {
-              console.warn('[ANALYTICS] Audit logs fetch failed:', auditErr);
+              this.auditLogs = list;
+            } else {
               this.auditLogs = [];
             }
-            } 
-            catch (auditErr) {
-              console.warn('[ANALYTICS] Audit logs fetch failed:', auditErr);
-              this.auditLogs = [];
-            }
-            this.auditLogPage = 1;
-
+          } catch (auditErr) {
+            console.warn('[ANALYTICS] Audit logs fetch failed:', auditErr);
+            this.auditLogs = [];
+          }
+          this.auditLogPage = 1;
+            
             this.transactionLogs = this.posTransactions.slice(-10).reverse().map(function(tx) {
               return {
                 order_id: tx.__id || 'unknown',
