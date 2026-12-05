@@ -644,6 +644,10 @@
                   var cfgJson = await cfgRes.json();
                   if (cfgJson && cfgJson.databaseURL) {
                     FB_URL = String(cfgJson.databaseURL).replace(/\/+$/, '');
+                    // DAN
+                    FB_URL = String(bridgeCfg.databaseURL).replace(/\/+$/, '');
+                    // DAN
+                    ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
                   }
                 }
               } catch (e) {}
