@@ -6282,14 +6282,22 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const updatedDesc = this.recipeForm.desc || '';
       const updatedShowOnMain = this.recipeForm.showOnMain !== false;
 
-      // 1. Update menu item in local menuList
-     const menuObj = this.menuList.find(m => m.id === menuId);
+            // 1. Update menu item in local menuList
+      const menuObj = this.menuList.find(m => m.id === menuId);
       if (menuObj) {
         menuObj.name = updatedName;
         menuObj.category = updatedCategory;
         menuObj.price = updatedPrice;
         menuObj.desc = updatedDesc;
         menuObj.showOnMain = updatedShowOnMain;
+        
+        // ✅ Pastikan barcode 8-digit tersimpan (generate jika kosong)
+        if (!menuObj.barcodeShort || !this.isValidEAN8(menuObj.barcodeShort)) {
+          const newEAN8 = this.generateEAN8();
+          menuObj.barcodeShort = newEAN8;
+          menuObj.barcode = newEAN8;
+          menuObj.barcodeFormat = 'EAN8';
+        }
       }
 
       // 2. Filter & format ingredients
@@ -8902,8 +8910,30 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     for (let i = 0; i < 7; i++) {
       sum += parseInt(base7[i]) * (i % 2 === 0 ? 3 : 1);
     }
-    const checkDigit = (10 - (sum % 10)) % 10;
+        const checkDigit = (10 - (sum % 10)) % 10;
     return base7 + checkDigit;
+  },
+
+  /**
+   * Ambil barcode numerik 8-digit dari item (prioritas: barcodeShort -> barcode -> extract dari sku)
+   * Return: string 8 digit atau null
+   */
+  getNumericBarcode(item) {
+    if (!item) return null;
+    // 1. Prioritas barcodeShort (sudah pasti 8-digit EAN-8)
+    if (item.barcodeShort && this.isValidEAN8(item.barcodeShort)) {
+      return item.barcodeShort;
+    }
+    // 2. Fallback ke barcode jika valid EAN-8
+    if (item.barcode && this.isValidEAN8(item.barcode)) {
+      return item.barcode;
+    }
+    // 3. Terakhir: coba extract dari SKU
+    if (item.sku) {
+      const extracted = this.extractEAN8FromSKU(item.sku);
+      if (extracted) return extracted;
+    }
+    return null;
   },
 
   /**
@@ -9732,7 +9762,13 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       // Stok awal 0 untuk konsinyasi (stok fisik masuk lewat Scan Bahan Masuk)
       stock: 0,
       stok: 0,
-      showOnMain: this.preRegisterForm.showOnMain ? true : false // Sync ke landing page
+      showOnMain: this.preRegisterForm.showOnMain ? true : false,
+      
+      // ✅ Simpan barcode 8-digit (sama dengan inventory)
+      barcode: ean8,
+      barcodeFormat: 'EAN8',
+      barcodeShort: ean8,
+      sku: ean8
     };
 
     try {
