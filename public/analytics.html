@@ -624,18 +624,34 @@
           this.isLoading = true;
           this.loadError = '';
 
-          // ✅ FIX: Ambil URL Firebase secara dinamis dari API Cloudflare
+                    // ✅ FIX: Cari URL Firebase dari berbagai sumber (Bridge -> API -> Fallback Hardcode)
           if (!FB_URL) {
-            try {
-              var cfgRes = await fetch('/api/firebase-config');
-              if (cfgRes.ok) {
-                var cfgJson = await cfgRes.json();
-                if (cfgJson && cfgJson.databaseURL) {
-                  FB_URL = String(cfgJson.databaseURL).replace(/\/+$/, '');
+            // 1. Coba dari FirebaseBridge (jika sudah ada di window)
+            if (window.FirebaseBridge && window.FirebaseBridge.getConfig) {
+              try {
+                var bridgeCfg = window.FirebaseBridge.getConfig();
+                if (bridgeCfg && bridgeCfg.databaseURL) {
+                  FB_URL = String(bridgeCfg.databaseURL).replace(/\/+$/, '');
                 }
-              }
-            } catch (e) {
-              console.warn('[ANALYTICS] Gagal ambil config dari /api/firebase-config:', e);
+              } catch(e) {}
+            }
+            
+            // 2. Coba fetch API Cloudflare
+            if (!FB_URL) {
+              try {
+                var cfgRes = await fetch('/api/firebase-config');
+                if (cfgRes.ok) {
+                  var cfgJson = await cfgRes.json();
+                  if (cfgJson && cfgJson.databaseURL) {
+                    FB_URL = String(cfgJson.databaseURL).replace(/\/+$/, '');
+                  }
+                }
+              } catch (e) {}
+            }
+
+            // 3. Fallback Terakhir: Hardcode URL RTDB (Aman, karena URL ini publik)
+            if (!FB_URL) {
+              FB_URL = 'https://serbu51015-default-rtdb.asia-southeast1.firebasedatabase.app';
             }
           }
 
