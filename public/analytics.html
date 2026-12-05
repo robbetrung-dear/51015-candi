@@ -497,11 +497,13 @@
         loadError: '',
 
         initDashboard() {
+          // ✅ Paksa kunci selalu muncul saat halaman dimuat
           this.isUnlocked = false;
           this.authCodeInput = '';
           this.authError = '';
           try { sessionStorage.removeItem("dapur_admin_session"); } catch (e) {}
           this.setupAutoLockListeners();
+          console.log('🔴 [DEBUG] Dashboard diinisialisasi, status terkunci.');
         },
 
         setupAutoLockListeners() {
