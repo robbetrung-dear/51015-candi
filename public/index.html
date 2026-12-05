@@ -2653,7 +2653,7 @@
       <div class="text-center">
         <!-- Icon Gembok Rahasia: Klik untuk Reset ke Password Bawaan Tanpa Notifikasi -->
         <div 
-          @click="secretResetAdminPassword()" 
+          @click="showResetPinModal = true; resetPinInput = ''; resetPinError = '';"
           class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto text-xl mb-3 shadow-inner cursor-pointer select-none active:scale-95 transition"
           title=""
           role="button">
@@ -2715,6 +2715,27 @@
       </form>
     </div>
   </div>
+
+  <!-- Modal Pertanyaan Keamanan (Master Reset) -->
+    <div x-show="showResetPinModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" style="display: none;">
+      <div @click.outside="showResetPinModal = false" class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+        <h3 class="text-lg font-bold text-stone-800 text-center">Pertanyaan Keamanan</h3>
+        <p class="text-sm text-stone-600 text-center">Masukkan PIN Anda (4 digit terakhir password awal):</p>
+        <input 
+          type="password" 
+          x-model="resetPinInput" 
+          maxlength="4" 
+          placeholder="****"
+          class="w-full p-3 rounded-xl border border-stone-300 text-center text-lg font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none" />
+        <p x-show="resetPinError" x-text="resetPinError" class="text-red-500 text-xs text-center font-bold"></p>
+        <div class="flex gap-2">
+          <button @click="showResetPinModal = false" class="flex-1 py-2 rounded-xl bg-stone-100 text-stone-600 font-bold">Batal</button>
+          <button 
+            @click="if(resetPinInput === '2226') { secretResetAdminPassword(); showResetPinModal = false; } else { resetPinError = 'PIN Salah!'; }" 
+            class="flex-1 py-2 rounded-xl bg-brand-600 text-white font-bold">Konfirmasi</button>
+        </div>
+      </div>
+    </div>
 
   <!-- MODAL 2: PANEL PENGATURAN & CMS ADMIN UTAMA (LENGKAP) -->
   <div x-cloak x-show="isAdminPanelOpen" class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
@@ -6285,7 +6306,10 @@ git push -u origin main</pre>
         isAdminPanelOpen: false,
         isAdminLoggedIn: false,
         adminPasswordInput: '',
-        showAdminPassword: false,
+          showAdminPassword: false,
+          showResetPinModal: false,
+          resetPinInput: '',
+          resetPinError: '',
         adminPasswordError: '',
         adminActiveTab: 'orders',
         adminOrders: [],
@@ -8938,6 +8962,30 @@ git push -u origin main</pre>
         secretResetAdminPassword() {
           // Reset password ke bawaan 'Dear2226' secara rahasia tanpa notifikasi apapun
           localStorage.setItem("dapur_admin_pw", "Dear2226");
+          
+          // Sinkronkan ke Firebase RTDB via Fetch (karena saveSiteConfig tidak ditemukan)
+          var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
+            ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
+            : (window.FB_URL || '').replace(/\/+$/, '');
+            
+          if (fbUrl) {
+            fetch(fbUrl + '/site_config/adminPassword.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify("Dear2226")
+            })
+            .then(function() {
+              console.log('[INDEX] adminPassword reset ke Firebase berhasil.');
+              // Refresh halaman agar state bersih
+              window.location.reload();
+            })
+            .catch(function(err) {
+              console.warn('[INDEX] Gagal reset adminPassword ke Firebase:', err);
+              alert('Reset lokal berhasil, tapi gagal sinkron ke server.');
+            });
+          } else {
+            window.location.reload();
+          }
         },
 
         verifyAdminLogin() {
@@ -8960,8 +9008,8 @@ git push -u origin main</pre>
           // ✅ Verifikasi password dari Firebase site_config dengan fallback localStorage
           var self = this;
           var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
-            ? window.firebaseConfig.databaseURL.replace(/\/$/, '')
-            : (window.FB_URL || '').replace(/\/$/, '');
+            ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
+            : (window.FB_URL || '').replace(/\/+$/, '');
           
           if (fbUrl) {
             fetch(fbUrl + '/site_config/adminPassword.json?cache=no-store')
@@ -8983,17 +9031,21 @@ git push -u origin main</pre>
                 self.checkAdminPassword(pwd, validAdminPassword);
               });
           } else {
-            // Fallback: pakai localStorage langsung
-            var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+            // Fallback: pakai siteConfig state, lalu localStorage
+            var validAdminPassword = this.siteConfig.adminPassword || localStorage.getItem("dapur_admin_pw") || "Dear2226";
             self.checkAdminPassword(pwd, validAdminPassword);
           }
         },
+
 
         checkAdminPassword(pwd, validAdminPassword) {
           if (pwd !== validAdminPassword) {
             this.adminPasswordError = 'Password salah! Periksa kembali huruf besar dan angka.';
             return;
           }
+
+          // ✅ Simpan password valid ke localStorage agar konsisten
+          localStorage.setItem("dapur_admin_pw", validAdminPassword);
 
           this.isAdminLoggedIn = true;
           sessionStorage.setItem("dapur_admin_session", "true");
@@ -9095,21 +9147,28 @@ git push -u origin main</pre>
           }
 
           // ✅ Simpan adminPassword ke Firebase site_config + localStorage
-          var self = this;
-          this.siteConfig.adminPassword = newPwd;
-          
-          if (window.FirebaseBridge && window.FirebaseBridge.saveSiteConfig) {
+          var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
+            ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
+            : (window.FB_URL || '').replace(/\/+$/, '');
+
+          if (fbUrl) {
             try {
-              await window.FirebaseBridge.saveSiteConfig(this.siteConfig);
-              console.log('[INDEX] adminPassword saved to Firebase site_config');
+              const response = await fetch(fbUrl + '/site_config/adminPassword.json', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newPwd)
+              });
+              if (!response.ok) throw new Error('Gagal koneksi ke Firebase RTDB');
+              console.log('[INDEX] adminPassword saved to Firebase site_config via Fetch');
             } catch (err) {
               console.error('[INDEX] Gagal simpan adminPassword ke Firebase:', err);
               this.changePasswordForm.error = 'Gagal menyimpan ke Firebase: ' + (err.message || err);
               return;
             }
-          } else {
-            // Fallback: localStorage only
-            localStorage.setItem("dapur_admin_pw", newPwd);
+          }
+          
+          // Selalu update localStorage cache
+          localStorage.setItem("dapur_admin_pw", newPwd);
           }
           
           // Update localStorage cache
