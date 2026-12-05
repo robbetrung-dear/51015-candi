@@ -9418,8 +9418,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     this.barcodeLabelModal = true;
   },
 
-  printBarcodeLabel(item, size = '25x15', count = 30) {
+    printBarcodeLabel(item, size = '25x15', count = 30) {
     if (!item) return;
+    // ✅ AMBIL DATA TERBARU DARI MEMORI (Agar tidak kena Stale Data)
+    const latestMenu = (this.menuList || []).find(m => m.id === item.id || m.id === item.menuId);
+    const latestInv = (this.inventoryList || []).find(i => i.id === item.id);
+    if (latestMenu) item = latestMenu;
+    else if (latestInv) item = latestInv;
+
     if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
       this.showToast('Pustaka jsPDF belum termuat', 'error');
       return;
@@ -9495,12 +9501,17 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     }
   },
 
-  generateAndDownloadSinglePDF() {
-    const item = this.barcodeLabelItem;
+    generateAndDownloadSinglePDF() {
+    let item = this.barcodeLabelItem;
     if (!item) {
       this.showToast('Item tidak ditemukan', 'error');
       return;
     }
+    // ✅ AMBIL DATA TERBARU DARI MEMORI (Agar tidak kena Stale Data)
+    const latestMenu = (this.menuList || []).find(m => m.id === item.id || m.id === item.menuId);
+    const latestInv = (this.inventoryList || []).find(i => i.id === item.id);
+    if (latestMenu) item = latestMenu;
+    else if (latestInv) item = latestInv;
     if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
       this.showToast('Pustaka jsPDF belum termuat', 'error');
       return;
