@@ -8962,38 +8962,46 @@ git push -u origin main</pre>
         async secretResetAdminPassword() {
           // Reset password ke bawaan 'Dear2226' secara rahasia
           localStorage.setItem("dapur_admin_pw", "Dear2226");
+          this.siteConfig.adminPassword = "Dear2226";
           
-          // Sinkronkan ke Firebase RTDB via Fetch
-          var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
-            ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
-            : (window.FB_URL || '').replace(/\/+$/, '');
-            
+          // Sinkronkan ke Firebase RTDB via FirebaseBridge (konsisten dengan saveNewAdminPassword)
           var success = false;
-          if (fbUrl) {
-            try {
-              var res = await fetch(fbUrl + '/site_config/adminPassword.json', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify("Dear2226")
-              });
-              if (!res.ok) throw new Error('HTTP ' + res.status);
-              console.log('[INDEX] adminPassword reset ke Firebase berhasil.');
+          try {
+            if (window.FirebaseBridge && window.FirebaseBridge.saveSiteConfig) {
+              var configToSave = { ...this.siteConfig, adminPassword: "Dear2226" };
+              await window.FirebaseBridge.saveSiteConfig(configToSave);
+              console.log('[INDEX] adminPassword reset ke Firebase berhasil (via Bridge).');
               success = true;
-            } catch (err) {
-              console.warn('[INDEX] Gagal reset adminPassword ke Firebase:', err);
-              this.showToast('Reset lokal berhasil, tapi gagal sinkron ke server.');
+            } else {
+              // Fallback: direct REST API jika FirebaseBridge tidak tersedia
+              var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
+                ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
+                : (window.FB_URL || '').replace(/\/+$/, '');
+              if (fbUrl) {
+                var res = await fetch(fbUrl + '/site_config/adminPassword.json', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify("Dear2226")
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                console.log('[INDEX] adminPassword reset ke Firebase berhasil (REST fallback).');
+                success = true;
+              }
             }
+          } catch (err) {
+            console.warn('[INDEX] Gagal reset adminPassword ke Firebase:', err);
           }
           
-          // Tutup modal, tampilkan toast, jangan reload
+          // Tutup modal, tampilkan toast, jangan reload sebelum Firebase selesai
           this.showResetPinModal = false;
           if (success) {
             this.showToast('Password berhasil direset ke Dear2226');
-          } else if (!fbUrl) {
+          } else {
             this.showToast('Password direset lokal (Firebase tidak tersedia)');
           }
           this.resetPinInput = '';
         },
+
         verifyAdminLogin() {
           const pwd = (this.adminPasswordInput || '').trim();
 
