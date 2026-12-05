@@ -9165,12 +9165,7 @@ git push -u origin main</pre>
               this.changePasswordForm.error = 'Gagal menyimpan ke Firebase: ' + (err.message || err);
               return;
             }
-          }
-          
-          // Selalu update localStorage cache
-          localStorage.setItem("dapur_admin_pw", newPwd);
-          }
-          
+                    
           // Update localStorage cache
           localStorage.setItem("dapur_admin_pw", newPwd);
           
