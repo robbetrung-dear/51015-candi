@@ -684,13 +684,20 @@ window.kasirApp = () => ({
       if (e.key.length > 1 && e.key !== 'Enter') {
         return;
       }
-      if (e.key === 'Enter') {
+       if (e.key === 'Enter') {
         // Enter = akhir barcode dari scanner HID
         if (this.hidBuffer.length >= 4) { // minimal 4 char barcode
           const code = this.hidBuffer.trim();
           this.hidBuffer = '';
           if (this.hidTimeout) { clearTimeout(this.hidTimeout); this.hidTimeout = null; }
-          this.handleScanResult(code);
+          // ✅ Guard: jika modal "Scan Bahan Masuk" terbuka, route ke penerimaan barang
+          // (Guard input-focus di atas sudah return lebih awal, jadi kalau sampai sini
+          //  berarti input TIDAK sedang fokus → HID listener yang harus tangani)
+          if (this.scanReceiveModal) {
+            this.handleReceiveScan(code);
+          } else {
+            this.handleScanResult(code);
+          }
         } else {
           this.hidBuffer = '';
         }
@@ -9301,6 +9308,11 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     const code = String(text || '').trim();
     if (!code) return;
     
+    // ✅ Guard: jika modal "Scan Bahan Masuk" terbuka, JANGAN jalankan alur transaksi jual
+    if (this.scanReceiveModal) {
+      return;
+    }
+    
     // Cari di menuList DAN inventoryList
     const clean = code.toLowerCase();
     
@@ -10056,6 +10068,11 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       searched: false
     };
     this.scanReceiveModal = true;
+    // ✅ Auto-focus input agar scan pertama langsung masuk form, bukan HID listener
+    this.$nextTick(() => {
+      const input = this.$refs.scanReceiveInput;
+      if (input) input.focus();
+    });
   },
 
    /**
@@ -10073,11 +10090,17 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     }
   },
 
-    onReceiveSkuQueryChange() {
-    const code = String(this.scanReceiveForm?.skuQuery || '').trim();
+    onReceiveSkuQueryChange(rawCode) {
+    // ✅ Prioritas: value dari event target (lebih fresh dari x-model saat scanner cepat)
+    const code = String(rawCode ?? this.scanReceiveForm?.skuQuery ?? '').trim();
     if (!code) {
       this.showToast('Masukkan SKU atau scan barcode terlebih dahulu', 'error');
       this.playSound('error');
+      return;
+    }
+    if (code.length < 4) {
+      // ✅ Silent ignore: barcode valid minimal 4 karakter.
+      // Mencegah toast prematur jika scanner mengirim kode parsial.
       return;
     }
     
@@ -10090,15 +10113,34 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     );
     
     if (!matchedItem) {
-      // ✅ Perbaikan backtick
       this.showToast(`SKU/Barcode "${code}" tidak ditemukan di inventori`, 'error');
       this.playSound('error');
+      this.scanReceiveForm.skuQuery = '';
       return;
     }
     
     this.scanReceiveForm.searched = true;
     this.scanReceiveForm.matchedItem = matchedItem;
     this.processScanReceive(code);
+  },
+
+  /**
+   * Handler HID saat modal "Scan Bahan Masuk" terbuka DAN input form tidak fokus.
+   * Reuse onReceiveSkuQueryChange — zero duplikasi logika simpan.
+   */
+  handleReceiveScan(code) {
+    const cleanCode = String(code || '').trim();
+    if (!cleanCode) return;
+    if (cleanCode.length < 4) return;
+    
+    this.scanReceiveForm.skuQuery = cleanCode;
+    this.onReceiveSkuQueryChange(cleanCode);
+    
+    // ✅ Refocus agar scan berikutnya tetap masuk form
+    this.$nextTick(() => {
+      const input = this.$refs.scanReceiveInput;
+      if (input) input.focus();
+    });
   },
  
    /**
