@@ -6818,7 +6818,7 @@ git push -u origin main</pre>
             this.syncBrandWordsFromTitle();
           }
 
-          // 2. Muat Menu Items dari LocalStorage (fallback cepat sebelum Firebase)
+           // 2. Muat Menu Items dari LocalStorage (fallback cepat sebelum Firebase)
           try {
             const savedMenu = localStorage.getItem("dapur_menu_items");
             if (savedMenu) {
@@ -6832,6 +6832,20 @@ git push -u origin main</pre>
           } catch (e) {
             console.warn("Error loading saved menu:", e);
           }
+
+          // ✅ Listen for localStorage changes from Kasir (sync menu realtime)
+          window.addEventListener('storage', (e) => {
+            if (e.key === 'dapur_menu_items' && e.newValue) {
+              try {
+                const parsed = JSON.parse(e.newValue);
+                if (Array.isArray(parsed)) {
+                  this.menuItems = parsed;
+                  console.log('[ADMIN-MENU] Synced from storage event:', parsed.length, 'items');
+                  this.syncCategoriesWithKasir();
+                }
+              } catch (err) { console.warn('[ADMIN-MENU] Storage sync error:', err); }
+            }
+          });
 
           // 2b. Muat Kategori Menu dari LocalStorage jika ada editan admin
           try {
