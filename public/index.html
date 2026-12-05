@@ -6002,13 +6002,50 @@ git push -u origin main</pre>
             console.warn("Firebase saveCategories error:", err);
           }
         }
-      },
+       },
       listenCategories: (callback) => {
         if (db) {
           const catRef = ref(db, 'menu_categories');
           return onValue(catRef, (snapshot) => {
             const val = snapshot.val();
             if (val && Array.isArray(val)) callback(val);
+          });
+        }
+        return () => {};
+      },
+      // ✅ FIREBASE BRIDGE: Save & Listen Kasir Accounts (untuk multi-device sync)
+      saveKasirAccounts: async (accounts) => {
+        try {
+          localStorage.setItem("dapur_kasir_accounts", JSON.stringify(accounts));
+        } catch (e) {}
+        if (db) {
+          try {
+            const cleanAccounts = JSON.parse(JSON.stringify(accounts));
+            const accRef = ref(db, 'kasir_accounts');
+            await set(accRef, cleanAccounts);
+            console.log('[FIREBASE-BRIDGE] kasir_accounts saved to Firebase');
+          } catch (err) {
+            console.warn("Firebase saveKasirAccounts error:", err);
+          }
+        }
+      },
+      listenKasirAccounts: (callback) => {
+        if (db) {
+          const accRef = ref(db, 'kasir_accounts');
+          return onValue(accRef, (snapshot) => {
+            const val = snapshot.val();
+            if (val && Array.isArray(val)) {
+              callback(val);
+            } else if (val && typeof val === 'object') {
+              // Handle object format (key-value)
+              const arr = Object.entries(val).map(([key, item]) => ({
+                ...item,
+                id: item.id || key
+              })).filter(Boolean);
+              callback(arr);
+            } else {
+              callback([]);
+            }
           });
         }
         return () => {};
@@ -6976,7 +7013,18 @@ git push -u origin main</pre>
                 });
               }
 
-                if (window.FirebaseBridge && window.FirebaseBridge.listenMenu) {
+                // ✅ Listen Kasir Accounts dari Firebase untuk multi-device sync
+              if (window.FirebaseBridge && window.FirebaseBridge.listenKasirAccounts) {
+                window.FirebaseBridge.listenKasirAccounts((liveAccounts) => {
+                  if (Array.isArray(liveAccounts)) {
+                    this.kasirAccounts = liveAccounts;
+                    localStorage.setItem('dapur_kasir_accounts', JSON.stringify(liveAccounts));
+                    console.log('[ADMIN] Kasir Accounts synced from Firebase:', liveAccounts.length);
+                  }
+                });
+              }
+
+              if (window.FirebaseBridge && window.FirebaseBridge.listenMenu) {
                 window.FirebaseBridge.listenMenu((liveMenu) => {
                   // Firebase mengembalikan null/array kosong → tampilkan array kosong, tidak ada dummy/fallback
                   const firebaseEmpty = !Array.isArray(liveMenu) || liveMenu.length === 0;
@@ -8623,8 +8671,14 @@ git push -u origin main</pre>
           } catch (e) {
             console.warn('Gagal menyimpan akun kasir:', e);
           }
+          // ✅ Sync ke Firebase untuk multi-device
+          if (window.FirebaseBridge && window.FirebaseBridge.saveKasirAccounts) {
+            window.FirebaseBridge.saveKasirAccounts(this.kasirAccounts).catch(e => {
+              console.warn('[ADMIN-KASIR] Firebase sync error:', e);
+            });
+          }
         },
-
+        
         addKasirAccount() {
           const name = (this.newKasirAccountForm.name || '').trim();
           const username = (this.newKasirAccountForm.username || '').trim().toLowerCase();
