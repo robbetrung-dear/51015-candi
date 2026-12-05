@@ -9267,10 +9267,54 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     this.closeScanModal();
   },
 
-  handleScanResult(text) {
+    handleScanResult(text) {
     const code = String(text || '').trim();
     if (!code) return;
-    this._onScanSuccess(code);
+    
+    // Cari di menuList DAN inventoryList
+    const clean = code.toLowerCase();
+    
+    let menu = (this.menuList || []).find(m => 
+      (m.barcodeShort && String(m.barcodeShort).toLowerCase() === clean) ||
+      (m.sku && String(m.sku).toLowerCase() === clean) ||
+      (m.barcode && String(m.barcode).toLowerCase() === clean) ||
+      (m.id && String(m.id).toLowerCase() === clean)
+    );
+    
+    if (!menu) {
+      const inv = (this.inventoryList || []).find(i => 
+        (i.barcodeShort && String(i.barcodeShort).toLowerCase() === clean) ||
+        (i.sku && String(i.sku).toLowerCase() === clean) ||
+        (i.barcode && String(i.barcode).toLowerCase() === clean) ||
+        (i.id && String(i.id).toLowerCase() === clean)
+      );
+      if (inv) {
+        menu = (this.menuList || []).find(m => m.inventoryId === inv.id);
+        if (!menu && inv.linkedMenuId) {
+          menu = (this.menuList || []).find(m => m.id === inv.linkedMenuId);
+        }
+      }
+    }
+    
+    if (!menu) {
+      // ✅ Perbaikan backtick
+      this.showToast(`SKU "${code}" tidak cocok dengan menu mana pun`, 'error');
+      this.playSound('error');
+      return;
+    }
+    
+    // Cek stok - jika 0, beri pesan "Stok Habis" bukan "tidak ditemukan"
+    const stock = this.getMenuCalculatedStock(menu.id);
+    if (stock <= 0) {
+      // ✅ Perbaikan backtick
+      this.showToast(`Stok "${menu.name}" habis`, 'error');
+      this.playSound('error');
+      return;
+    }
+    
+    // Tambah ke keranjang
+    this.addToCart(menu);
+    this.playSound('success');
   },
 
   /**
@@ -10095,13 +10139,13 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     return this.scanReceiveForm.items.reduce((s, it) => s + (Number(it.total) || 0), 0);
   },
 
-   processScanReceive(code) {
+     processScanReceive(code) {
     const cleanCode = String(code || '').trim().toLowerCase();
-        const item = (this.inventoryList || []).find(i => 
+    const item = (this.inventoryList || []).find(i => 
       (i.barcodeShort && String(i.barcodeShort).toLowerCase() === cleanCode) ||
-      (i.sku && i.sku.toLowerCase() === cleanCode) ||
-      (i.barcode && i.barcode.toLowerCase() === cleanCode) ||
-      (i.id && i.id.toLowerCase() === cleanCode)
+      (i.sku && String(i.sku).toLowerCase() === cleanCode) ||
+      (i.barcode && String(i.barcode).toLowerCase() === cleanCode) ||
+      (i.id && String(i.id).toLowerCase() === cleanCode)
     );
 
     if (item) {
