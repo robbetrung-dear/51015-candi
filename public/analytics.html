@@ -637,9 +637,23 @@
               this.orders = [];
             }
 
-            // ✅ BLOK TRANSAKSI (Bebas Error)
+            // ✅ BLOK TRANSAKSI DINAMIS (Otomatis mendeteksi Bulan & Tahun)
             try {
-              var txRes = await fetch(FB_URL + '/transactions/2026.json');
+              // 1. Tentukan bulan berjalan saat ini (format: YYYY-MM)
+              var now = new Date();
+              var yyyy = now.getFullYear();
+              var mm = String(now.getMonth() + 1).padStart(2, '0');
+              var monthParam = yyyy + '-' + mm; 
+
+              // 2. Tentukan batas awal dan akhir bulan
+              var lastDay = new Date(yyyy, now.getMonth() + 1, 0).getDate();
+              var startDate = monthParam + '-01';
+              var endDate = monthParam + '-' + String(lastDay).padStart(2, '0');
+
+              // 3. Query Firebase berdasarkan rentang tanggal
+              var queryURL = FB_URL + '/transactions.json?orderBy="$key"&startAt="' + startDate + '"&endAt="' + endDate + '"';
+              
+              var txRes = await fetch(queryURL);
               if (txRes.ok) {
                 var txRaw = await txRes.json();
                 var flatTx = [];
@@ -656,6 +670,7 @@
                   });
                 }
                 this.posTransactions = flatTx;
+                console.log('🔴 [DEBUG] TRANSAKSI BULAN INI (' + monthParam + ') DIMUAT:', this.posTransactions.length);
               } else {
                 this.posTransactions = [];
               }
