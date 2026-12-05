@@ -640,7 +640,7 @@
             // ✅ BLOK TRANSAKSI (Sapu Bersih Tanpa Query)
             try {
               // 1. Ambil SELURUH data transaksi (tanpa orderBy)
-              var txRes = await fetch(FB_URL + '/transactions.json');
+              var txRes = await fetch(FB_URL + '/pos/transactions.json');
               
               if (txRes.ok) {
                 var txRaw = await txRes.json();
