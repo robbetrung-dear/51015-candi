@@ -10370,30 +10370,43 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         inv.stok = newStock;
         inv.purchasePrice = Number(it.price) || inv.purchasePrice;
 
-        fetch(`/inventory/${encodeURIComponent(it.id)}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ stock: newStock, stok: newStock, purchasePrice: it.price })
-        }).catch(() => {});
+        // Update backend API
+        try {
+          await fetch(`/inventory/${encodeURIComponent(it.id)}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stock: newStock, stok: newStock, purchasePrice: it.price })
+          });
+        } catch (e) { console.warn('[RECEIVE] Backend update err:', e); }
 
-        fetch(`/inventory_logs/${encodeURIComponent(it.id)}/log_${Date.now()}_${Math.random().toString(36).slice(2,6)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            t: Date.now(), old: oldStock, new: newStock, diff: it.qty,
-            by: this.kasirInfo?.name || 'kasir',
-            reason: `Penerimaan Konsinyasi #${receiveId}`,
-            changeType: 'purchase'
-          })
-        }).catch(() => {});
+        // Log inventory change
+        try {
+          await fetch(`/inventory_logs/${encodeURIComponent(it.id)}/log_${Date.now()}_${Math.random().toString(36).slice(2,6)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              t: Date.now(), old: oldStock, new: newStock, diff: it.qty,
+              by: this.kasirInfo?.name || 'kasir',
+              reason: `Penerimaan Konsinyasi #${receiveId}`,
+              changeType: 'purchase'
+            })
+          });
+        } catch (e) { console.warn('[RECEIVE] Log err:', e); }
 
-        if (this._fbDb && this._fbSet && this._fbRef) {
+        // Update Firebase RTDB — gunakan _fbUpdate (partial) bukan _fbSet (full replace)
+        if (this._fbDb && this._fbUpdate && this._fbRef) {
           try {
             const itemRef = this._fbRef(this._fbDb, `inventory/${it.id}`);
-            await this._fbSet(itemRef, inv);
+            await this._fbUpdate(itemRef, { 
+              stock: newStock, 
+              stok: newStock, 
+              purchasePrice: inv.purchasePrice 
+            });
+            console.log(`[RECEIVE] Firebase stock updated for ${it.id}: ${oldStock} -> ${newStock}`);
           } catch (e) { console.warn('[RECEIVE] FB update err:', e); }
         }
       }
+
 
       // 3. Auto-jurnal (1 jurnal total untuk seluruh penerimaan)
       await fetch('/accounting/journal/receive', {
@@ -10414,7 +10427,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         } catch (e) { console.warn('[RECEIVE] FB record err:', e); }
       }
 
-      // 5. Reset & show receipt
+      // 5. Reload inventory untuk sync state lokal dengan Firebase
+      if (typeof this.loadInventory === 'function') {
+        await this.loadInventory();
+      } else if (typeof this.loadData === 'function') {
+        await this.loadData();
+      }
+      
+      // 6. Reset & show receipt
       this.currentReceiveRecord = receiveRecord;
       this.scanReceiveModal = false;
       this.receiveReceiptModal = true;
