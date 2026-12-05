@@ -3265,15 +3265,16 @@ this.isLoadingMenu = false;
         doc.text('Telp/WA: ' + teleponToko, 40, currentY, { align: 'center' });
         currentY += 4;
         doc.text('================================', 40, currentY, { align: 'center' });
+        currentY += 6; // Beri jarak sedikit setelah garis putus-putus
 
-      let y = 25;
-      doc.text(`No. Order : ${order.id || 'T' + Date.now()}`, 5, y); y += 4;
-      doc.text(`Tanggal   : ${order.date || this.formatDate(Date.now())}`, 5, y); y += 4;
-      doc.text(`Waktu     : ${order.time || this.formatTime(Date.now())}`, 5, y); y += 4;
-      doc.text(`Kasir     : ${this.kasirInfo.name || this.kasirInfo.username}`, 5, y); y += 4;
-      doc.text(`Shift ID  : ${this.kasirInfo.shiftId || '-'}`, 5, y); y += 4;
-      doc.text(`Metode    : ${(order.paymentMethod || order.pm || 'CASH').toUpperCase()}`, 5, y); y += 4;
-      doc.text('--------------------------------', 40, y, { align: 'center' }); y += 4;
+        let y = currentY + 2; // ✅ PERBAIKAN: Gunakan posisi terakhir header
+        doc.text(`No. Order : ${order.id || 'T' + Date.now()}`, 5, y); y += 4;
+        doc.text(`Tanggal   : ${order.date || this.formatDate(Date.now())}`, 5, y); y += 4;
+        doc.text(`Waktu     : ${order.time || this.formatTime(Date.now())}`, 5, y); y += 4;
+        doc.text(`Kasir     : ${this.kasirInfo.name || this.kasirInfo.username}`, 5, y); y += 4;
+        doc.text(`Shift ID  : ${this.kasirInfo.shiftId || '-'}`, 5, y); y += 4;
+        doc.text(`Metode    : ${(order.paymentMethod || order.pm || 'CASH').toUpperCase()}`, 5, y); y += 4;
+        doc.text('--------------------------------', 40, y, { align: 'center' }); y += 6;
 
         (order.items || []).forEach(it => {
         const name = it.name || (Array.isArray(it) ? it[0] : 'Menu');
