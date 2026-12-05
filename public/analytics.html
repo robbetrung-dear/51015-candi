@@ -669,14 +669,16 @@
             var endDate = yyyy + '-' + mm + '-' + new Date(yyyy, now.getMonth() + 1, 0).getDate().toString().padStart(2, '0');
 
             try {
-              // Query Firebase RTDB menggunakan parameter range tanggal
-              var queryParams = 'orderBy="date"&startAt="' + startDate + '"&endAt="' + endDate + '"';
+              // Query Firebase RTDB berdasarkan Key (Tanggal)
+              var startDateKey = yyyy + '-' + mm + '-01';
+              var endDateKey = yyyy + '-' + mm + '-' + new Date(yyyy, now.getMonth() + 1, 0).getDate().toString().padStart(2, '0');
+              var queryParams = 'orderBy="$key"&startAt="' + startDateKey + '"&endAt="' + endDateKey + '"&print=pretty';
               var posRes = await fetch(FB_URL + '/transactions.json?' + queryParams);
               if (posRes.ok) {
                 var posRaw = await posRes.json();
                 var rawList = [];
                 if (posRaw && typeof posRaw === 'object') {
-                  // Response bertingkat: { "2026-12-05": { "orderId1": {tot: 20000}, ... } }
+                  // Response: { "2026-12-05": { "orderId1": {tot: 20000, date: "2026-12-05"}, ... } }
                   Object.entries(posRaw).forEach(function(dateEntry) {
                     var dateKey = dateEntry[0];
                     var orders = dateEntry[1];
