@@ -9140,7 +9140,7 @@ git push -u origin main</pre>
           }
         },
 
-        async saveNewAdminPassword() {
+                async saveNewAdminPassword() {
           this.changePasswordForm.error = '';
           this.changePasswordForm.success = '';
 
@@ -9168,26 +9168,52 @@ git push -u origin main</pre>
             return;
           }
 
-          // ✅ Simpan adminPassword ke Firebase site_config + localStorage
-          var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
-            ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
-            : (window.FB_URL || '').replace(/\/+$/, '');
+          var success = false;
+          try {
+            // 1. Coba lewat Bridge jika sudah siap (Paling Aman & Cepat)
+            if (window.FirebaseBridge && window.FirebaseBridge.saveSiteConfig) {
+              var configToSave = { ...this.siteConfig, adminPassword: newPwd };
+              await window.FirebaseBridge.saveSiteConfig(configToSave);
+              success = true;
+            } else {
+              // 2. Fallback: Ambil URL langsung dari API Cloudflare
+              var fbUrl = '';
+              try {
+                var cfgRes = await fetch('/api/firebase-config');
+                if (cfgRes.ok) {
+                  var cfgJson = await cfgRes.json();
+                  fbUrl = cfgJson.databaseURL || '';
+                }
+              } catch(e) {}
 
-          if (fbUrl) {
-            try {
-              const response = await fetch(fbUrl + '/site_config/adminPassword.json', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newPwd)
-              });
-              if (!response.ok) throw new Error('Gagal koneksi ke Firebase RTDB');
-              console.log('[INDEX] adminPassword saved to Firebase site_config via Fetch');
-            } catch (err) {
-              console.error('[INDEX] Gagal simpan adminPassword ke Firebase:', err);
-              this.changePasswordForm.error = 'Gagal menyimpan ke Firebase: ' + (err.message || err);
-              return;
+              // 3. Fallback terakhir: cek global (jaga-jaga)
+              if (!fbUrl) {
+                fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
+                  ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
+                  : (window.FB_URL || '').replace(/\/+$/, '');
+              }
+
+              if (fbUrl) {
+                var res = await fetch(fbUrl.replace(/\/+$/, '') + '/site_config/adminPassword.json', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(newPwd)
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                success = true;
+              }
             }
+          } catch (err) {
+            console.error('[INDEX] Gagal simpan adminPassword ke Firebase:', err);
+            this.changePasswordForm.error = 'Gagal menyimpan ke Firebase: ' + (err.message || err);
+            return; 
           }
+
+          if (!success) {
+            this.changePasswordForm.error = 'Gagal menyimpan ke Firebase: Tidak ada koneksi.';
+            return;
+          }
+                  
           // Update localStorage cache
           localStorage.setItem("dapur_admin_pw", newPwd);
           
