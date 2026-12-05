@@ -637,36 +637,34 @@
               this.orders = [];
             }
 
-            // ✅ BLOK TRANSAKSI DINAMIS (Otomatis mendeteksi Bulan & Tahun)
+            // ✅ BLOK TRANSAKSI (Sapu Bersih Tanpa Query)
             try {
-              // 1. Tentukan bulan berjalan saat ini (format: YYYY-MM)
-              var now = new Date();
-              var yyyy = now.getFullYear();
-              var mm = String(now.getMonth() + 1).padStart(2, '0');
-              var monthParam = yyyy + '-' + mm; 
-
-              // 2. Tentukan batas awal dan akhir bulan
-              var lastDay = new Date(yyyy, now.getMonth() + 1, 0).getDate();
-              var startDate = monthParam + '-01';
-              var endDate = monthParam + '-' + String(lastDay).padStart(2, '0');
-
-              // 3. Query Firebase berdasarkan rentang tanggal
-              var queryURL = FB_URL + '/transactions.json?orderBy="$key"&startAt="' + startDate + '"&endAt="' + endDate + '"';
+              // 1. Ambil SELURUH data transaksi (tanpa orderBy)
+              var txRes = await fetch(FB_URL + '/transactions.json');
               
-              var txRes = await fetch(queryURL);
               if (txRes.ok) {
                 var txRaw = await txRes.json();
                 var flatTx = [];
+                
+                // 2. Filter manual di JavaScript
+                var now = new Date();
+                var yyyy = now.getFullYear();
+                var mm = String(now.getMonth() + 1).padStart(2, '0');
+                var monthParam = yyyy + '-' + mm; // Contoh: "2026-12"
+
                 if (txRaw && typeof txRaw === 'object') {
                   Object.keys(txRaw).forEach(function (dateKey) {
-                    var dayObj = txRaw[dateKey] || {};
-                    Object.keys(dayObj).forEach(function (orderId) {
-                      var v = dayObj[orderId] || {};
-                      flatTx.push(Object.assign({}, v, {
-                        __date: dateKey,
-                        __id: v.id || orderId
-                      }));
-                    });
+                    // Cek manual: apakah tanggal ini diawali dengan "2026-12" ?
+                    if (dateKey.indexOf(monthParam) === 0) {
+                      var dayObj = txRaw[dateKey] || {};
+                      Object.keys(dayObj).forEach(function (orderId) {
+                        var v = dayObj[orderId] || {};
+                        flatTx.push(Object.assign({}, v, {
+                          __date: dateKey,
+                          __id: v.id || orderId
+                        }));
+                      });
+                    }
                   });
                 }
                 this.posTransactions = flatTx;
