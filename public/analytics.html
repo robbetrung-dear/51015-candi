@@ -55,10 +55,6 @@
 
   <style>
     [x-cloak] { display: none !important; }
-    /* Paksa overlay kunci tampil jika Alpine belum siap */
-    .fixed.inset-0.z-50 {
-      display: flex !important;
-    }
   </style>
 </head>
 
@@ -540,25 +536,40 @@
           clearTimeout(this.inactivityTimer);
         },
 
-        unlockDashboard() {
+        async unlockDashboard() {
           var inputCode = (this.authCodeInput || '').trim();
-          var self = this;
-          
-          fetch(FB_URL + '/site_config/adminPassword.json?cache=no-store')
-            .then(function(res) { return res.ok ? res.json() : null; })
-            .then(function(fbPassword) {
-              var localPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
-              var validAdminPassword = fbPassword || localPassword;
+          if (!inputCode) {
+            this.authError = 'Silahkan masukkan kode Anda.';
+            return;
+          }
 
-              if (fbPassword && fbPassword !== localPassword) {
+          var validAdminPassword = 'Dear2226'; // Default fallback
+          
+          try {
+            var res = await fetch(FB_URL + '/site_config/adminPassword.json?cache=no-store');
+            if (res.ok) {
+              var fbPassword = await res.json();
+              if (fbPassword) {
+                validAdminPassword = fbPassword;
                 localStorage.setItem("dapur_admin_pw", fbPassword);
               }
-              self.checkPassword(inputCode, validAdminPassword);
-            })
-            .catch(function(err) {
-              var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
-              self.checkPassword(inputCode, validAdminPassword);
-            });
+            } else {
+              validAdminPassword = localStorage.getItem("dapur_admin_pw") || 'Dear2226';
+            }
+          } catch (e) {
+            validAdminPassword = localStorage.getItem("dapur_admin_pw") || 'Dear2226';
+          }
+
+          if (inputCode === validAdminPassword) {
+            this.isUnlocked = true;
+            this.authError = '';
+            this.authCodeInput = '';
+            this.loadData(); // Muat data
+            console.log('🔴 [DEBUG] Password Benar, Dasbor Terbuka!');
+          } else {
+            this.authError = 'Kode tidak valid. Akses ditolak.';
+            console.log('🔴 [DEBUG] Password Salah!');
+          }
         },
 
         checkPassword(inputCode, validAdminPassword) {
