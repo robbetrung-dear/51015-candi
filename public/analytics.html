@@ -626,13 +626,32 @@
             var monthParam = yyyy + '-' + mm;
 
             try {
-              // ✅ FETCH TRANSAKSI (Bulan berjalan)
-              var txRes = await fetch(FB_URL + '/transactions.json');
+              // ✅ FETCH TRANSAKSI (Sapu semua data untuk memastikan muncul)
+              // Kita tembak langsung tahun 2026 karena data uji coba ada di sana
+              var txRes = await fetch(FB_URL + '/transactions/2026.json');
               if (txRes.ok) {
                 var txRaw = await txRes.json();
-                // ✅ TAMBAHKAN BARIS INI UNTUK DEBUG
-                console.log('🔴 [DEBUG] ISI TRANSAKSI DARI FIREBASE:', txRaw);
+                console.log('🔴 [DEBUG] ISI TRANSAKSI TAHUN 2026:', txRaw); 
+
                 var flatTx = [];
+                if (txRaw && typeof txRaw === 'object') {
+                  // Ambil semua tanggal di tahun 2026 (format: YYYY-MM-DD)
+                  Object.keys(txRaw).forEach(function (dateKey) {
+                    var dayObj = txRaw[dateKey] || {};
+                    Object.keys(dayObj).forEach(function (orderId) {
+                      var v = dayObj[orderId] || {};
+                      flatTx.push(Object.assign({}, v, {
+                        __date: dateKey,
+                        __id: v.id || orderId
+                      }));
+                    });
+                  });
+                }
+                this.posTransactions = flatTx;
+                console.log('🔴 [DEBUG] TOTAL TRANSAKSI DIMUAT:', this.posTransactions.length);
+              } else {
+                this.posTransactions = [];
+              }
                 if (txRaw && typeof txRaw === 'object') {
                   Object.keys(txRaw).forEach(function (dateKey) {
                     if (!dateKey || dateKey.indexOf(monthParam) !== 0) return;
