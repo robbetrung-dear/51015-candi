@@ -175,7 +175,6 @@
 
     <!-- 4 KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-
       <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm flex items-center justify-between">
         <div>
           <span class="text-xs font-bold text-stone-500 uppercase tracking-wider">Total Omset Penjualan</span>
@@ -223,12 +222,10 @@
           <i class="fa-solid fa-kitchen-set"></i>
         </div>
       </div>
-
     </div>
 
     <!-- Charts -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
       <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
         <div class="flex items-center justify-between mb-4">
           <div>
@@ -240,7 +237,6 @@
             <button @click="setChartPeriod('month')" :class="chartPeriod === 'month' ? 'bg-brand-600 text-white font-bold' : 'bg-stone-100 text-stone-600'" class="px-3 py-1 rounded-lg transition">30 Hari</button>
           </div>
         </div>
-
         <div class="h-64 relative">
           <canvas id="revenueTrendChart"></canvas>
         </div>
@@ -251,16 +247,13 @@
           <h3 class="font-extrabold text-stone-900 text-base">Distribusi Kategori Penjualan</h3>
           <p class="text-xs text-stone-500">Porsi kontribusi pendapatan per lini produk</p>
         </div>
-
         <div class="h-56 relative my-2 flex items-center justify-center">
           <canvas id="categoryDonutChart"></canvas>
         </div>
-
         <div class="text-[11px] text-stone-500 text-center border-t border-stone-100 pt-3">
           <span x-text="topCategoryNote"></span>
         </div>
       </div>
-
     </div>
 
     <!-- Tabel Manajemen Pesanan -->
@@ -273,7 +266,6 @@
           </h3>
           <p class="text-xs text-stone-500">Ubah status pesanan seketika untuk mengupdate progress bar di layar pelanggan</p>
         </div>
-
         <div class="flex items-center gap-2">
           <label class="text-xs font-semibold text-stone-600">Filter Status:</label>
           <select x-model="statusFilter" class="text-xs font-semibold p-2 rounded-lg border border-stone-300 bg-stone-50 focus:outline-none">
@@ -357,7 +349,7 @@
       </div>
     </div>
 
-    <!-- 🔒 Log Audit Keamanan (dari PIN Supervisor) -->
+    <!-- Log Audit Keamanan -->
     <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-6">
       <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div>
@@ -399,7 +391,6 @@
                 </td>
                 <td class="py-2.5 px-3 text-stone-600 max-w-xs truncate" :title="log.target || ''" x-text="log.target || '-'"></td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                  <!-- Status badge -->
                   <span class="px-2 py-0.5 rounded text-[10px] font-bold border"
                     :class="{
                       'bg-emerald-100 text-emerald-800 border-emerald-300': log.status === 'granted' || log.status === 'executed',
@@ -431,58 +422,35 @@
         </table>
       </div>
 
-      <!-- Pagination Controls (20 baris per halaman) -->
       <div x-show="auditLogTotalPages > 1" class="mt-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-600">
         <div>
           Menampilkan <span class="font-bold text-stone-800" x-text="((auditLogPage - 1) * auditLogPerPage) + 1"></span>–<span class="font-bold text-stone-800" x-text="Math.min(auditLogPage * auditLogPerPage, auditLogs.length)"></span> dari <span class="font-bold text-stone-800" x-text="auditLogs.length"></span> log
         </div>
         <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            @click="auditLogPage = Math.max(1, auditLogPage - 1)"
-            :disabled="auditLogPage === 1"
-            class="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-bold text-stone-700 disabled:opacity-40 hover:bg-stone-50 transition flex items-center gap-1 cursor-pointer">
+          <button type="button" @click="auditLogPage = Math.max(1, auditLogPage - 1)" :disabled="auditLogPage === 1" class="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-bold text-stone-700 disabled:opacity-40 hover:bg-stone-50 transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-chevron-left text-[10px]"></i>
             <span>Sebelumnya</span>
           </button>
           <template x-for="p in auditLogTotalPages" :key="'audit-page-' + p">
-            <button
-              type="button"
-              @click="auditLogPage = p"
-              :class="auditLogPage === p ? 'bg-red-600 text-white font-black shadow-xs' : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'"
-              class="w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition cursor-pointer"
-              x-text="p">
-            </button>
+            <button type="button" @click="auditLogPage = p" :class="auditLogPage === p ? 'bg-red-600 text-white font-black shadow-xs' : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'" class="w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition cursor-pointer" x-text="p"></button>
           </template>
-          <button
-            type="button"
-            @click="auditLogPage = Math.min(auditLogTotalPages, auditLogPage + 1)"
-            :disabled="auditLogPage === auditLogTotalPages"
-            class="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-bold text-stone-700 disabled:opacity-40 hover:bg-stone-50 transition flex items-center gap-1 cursor-pointer">
+          <button type="button" @click="auditLogPage = Math.min(auditLogTotalPages, auditLogPage + 1)" :disabled="auditLogPage === auditLogTotalPages" class="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-bold text-stone-700 disabled:opacity-40 hover:bg-stone-50 transition flex items-center gap-1 cursor-pointer">
             <span>Selanjutnya</span>
             <i class="fa-solid fa-chevron-right text-[10px]"></i>
           </button>
         </div>
       </div>
-
-      <!-- Footer note -->
       <div class="mt-3 pt-3 border-t border-stone-100 flex items-center justify-between text-[10px] text-stone-400">
-        <span>
-          <i class="fa-solid fa-circle-info mr-1"></i>
-          Setiap aksi tercatat: siapa, kapan, apa, hasilnya
-        </span>
+        <span><i class="fa-solid fa-circle-info mr-1"></i> Setiap aksi tercatat: siapa, kapan, apa, hasilnya</span>
         <span class="font-mono">Firebase <span class="text-stone-500">/audit_logs/</span></span>
       </div>
     </div>
 
   </main>
 
-  <!-- MAIN SCRIPT: Alpine data function -->
+  <!-- MAIN SCRIPT -->
   <script>
-    // Helper functions — didefinisikan DI LUAR return object
-    var FB_URL = (window.firebaseConfig && window.firebaseConfig.databaseURL)
-      ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
-      : (window.FB_URL || 'https://serbu51015-default-rtdb.asia-southeast1.firebasedatabase.app').replace(/\/+$/, '');
+    var FB_URL = 'https://serbu51015-default-rtdb.asia-southeast1.firebasedatabase.app';
 
     function getLocalDateStr(d) {
       d = d || new Date();
@@ -494,7 +462,6 @@
 
     function analyticsDashboard() {
       return {
-        // Security
         isUnlocked: false,
         authCodeInput: '',
         authError: '',
@@ -502,13 +469,11 @@
         inactivityTimer: null,
         lockTimeoutMs: 3 * 60 * 1000,
 
-        // Chart state
         chartPeriod: 'week',
         statusFilter: 'all',
         revenueChart: null,
         categoryChart: null,
 
-        // Data
         orders: [],
         posTransactions: [],
         menuItems: [],
@@ -519,16 +484,10 @@
         isLoading: false,
         loadError: '',
 
-      initDashboard() {
+        initDashboard() {
           this.isUnlocked = false;
           this.authCodeInput = '';
           this.authError = '';
-          // Ensure FB_URL is populated from firebaseConfig if not already set
-          if (!FB_URL && window.firebaseConfig && window.firebaseConfig.databaseURL) {
-            FB_URL = window.firebaseConfig.databaseURL.replace(/\/+$/, '');
-          } else if (!FB_URL && window.FB_URL) {
-            FB_URL = window.FB_URL.replace(/\/+$/, '');
-          }
           try { sessionStorage.removeItem("dapur_admin_session"); } catch (e) {}
           this.setupAutoLockListeners();
         },
@@ -565,37 +524,23 @@
 
         unlockDashboard() {
           var inputCode = (this.authCodeInput || '').trim();
-
-          // ✅ Ambil password dari Firebase REST API dengan cache bypass, fallback ke localStorage
           var self = this;
-          var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
-            ? window.firebaseConfig.databaseURL.replace(/\/$/, '')
-            : (window.FB_URL || '').replace(/\/$/, '');
           
-          if (fbUrl) {
-            fetch(fbUrl + '/site_config/adminPassword.json?cache=no-store')
-              .then(function(res) { return res.ok ? res.json() : null; })
-              .then(function(fbPassword) {
-                var localPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
-                var validAdminPassword = fbPassword || localPassword;
-                
-                // Jika Firebase punya password tapi localStorage beda, update localStorage
-                if (fbPassword && fbPassword !== localPassword) {
-                  localStorage.setItem("dapur_admin_pw", fbPassword);
-                }
-                
-                self.checkPassword(inputCode, validAdminPassword);
-              })
-              .catch(function(err) {
-                console.warn('[ANALYTICS] Gagal ambil adminPassword dari Firebase, pakai localStorage:', err);
-                var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
-                self.checkPassword(inputCode, validAdminPassword);
-              });
-          } else {
-            // Fallback: pakai localStorage langsung
-            var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
-            self.checkPassword(inputCode, validAdminPassword);
-          }
+          fetch(FB_URL + '/site_config/adminPassword.json?cache=no-store')
+            .then(function(res) { return res.ok ? res.json() : null; })
+            .then(function(fbPassword) {
+              var localPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+              var validAdminPassword = fbPassword || localPassword;
+
+              if (fbPassword && fbPassword !== localPassword) {
+                localStorage.setItem("dapur_admin_pw", fbPassword);
+              }
+              self.checkPassword(inputCode, validAdminPassword);
+            })
+            .catch(function(err) {
+              var validAdminPassword = localStorage.getItem("dapur_admin_pw") || "Dear2226";
+              self.checkPassword(inputCode, validAdminPassword);
+            });
         },
 
         checkPassword(inputCode, validAdminPassword) {
@@ -620,44 +565,9 @@
           }
         },
 
-                async loadData() {
+        async loadData() {
           this.isLoading = true;
           this.loadError = '';
-
-                    // ✅ FIX: Cari URL Firebase dari berbagai sumber (Bridge -> API -> Fallback Hardcode)
-          if (!FB_URL) {
-            // 1. Coba dari FirebaseBridge (jika sudah ada di window)
-            if (window.FirebaseBridge && window.FirebaseBridge.getConfig) {
-              try {
-                var bridgeCfg = window.FirebaseBridge.getConfig();
-                if (bridgeCfg && bridgeCfg.databaseURL) {
-                  FB_URL = String(bridgeCfg.databaseURL).replace(/\/+$/, '');
-                }
-              } catch(e) {}
-            }
-            
-            // 2. Coba fetch API Cloudflare
-            if (!FB_URL) {
-              try {
-                var cfgRes = await fetch('/api/firebase-config');
-                if (cfgRes.ok) {
-                  var cfgJson = await cfgRes.json();
-                  if (cfgJson && cfgJson.databaseURL) {
-                    FB_URL = String(cfgJson.databaseURL).replace(/\/+$/, '');
-                    // DAN
-                    FB_URL = String(bridgeCfg.databaseURL).replace(/\/+$/, '');
-                    // DAN
-                    ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
-                  }
-                }
-              } catch (e) {}
-            }
-
-            // 3. Fallback Terakhir: Hardcode URL RTDB (Aman, karena URL ini publik)
-            if (!FB_URL) {
-              FB_URL = 'https://serbu51015-default-rtdb.asia-southeast1.firebasedatabase.app';
-            }
-          }
 
           if (!FB_URL) {
             this.loadError = 'Konfigurasi Firebase tidak ditemukan.';
@@ -666,7 +576,6 @@
           }
 
           try {
-            // 1. Menu items
             var menuRes = await fetch(FB_URL + '/menu_items.json');
             var menuRaw = await menuRes.json();
             if (menuRaw && typeof menuRaw === 'object') {
@@ -683,9 +592,7 @@
             } else {
               this.menuItems = [];
             }
-            
 
-            // 2. Orders
             var ordersRes = await fetch(FB_URL + '/orders.json');
             var ordersRaw = await ordersRes.json();
             if (ordersRaw && typeof ordersRaw === 'object') {
@@ -700,24 +607,19 @@
             } else {
               this.orders = [];
             }
-            
 
-                        // ✅ FIX: Baca langsung dari Firebase RTDB, bukan endpoint palsu /pos/...
-            // Struktur DB: transactions/{YYYY-MM-DD}/{ORDER_ID}/tot
             var now = new Date();
             var yyyy = now.getFullYear();
             var mm = String(now.getMonth() + 1).padStart(2, '0');
             var monthParam = yyyy + '-' + mm;
 
             try {
-              // Ambil SELURUH transaksi, lalu filter bulan ini
               var txRes = await fetch(FB_URL + '/transactions.json');
               if (txRes.ok) {
                 var txRaw = await txRes.json();
                 var flatTx = [];
                 if (txRaw && typeof txRaw === 'object') {
                   Object.keys(txRaw).forEach(function (dateKey) {
-                    // Hanya proses tanggal di bulan berjalan (format YYYY-MM-DD)
                     if (!dateKey || dateKey.indexOf(monthParam) !== 0) return;
                     var dayObj = txRaw[dateKey] || {};
                     Object.keys(dayObj).forEach(function (orderId) {
@@ -738,7 +640,6 @@
               this.posTransactions = [];
             }
 
-            // ✅ FIX: Audit logs — path Firebase yang benar (/audit_logs/ bukan /pos/)
             try {
               var auditRes = await fetch(FB_URL + '/audit_logs.json?limitToLast=200');
               if (auditRes.ok) {
@@ -751,7 +652,6 @@
                       list.push(Object.assign({}, v, { id: v.id || k }));
                     }
                   });
-                  // Urutkan descending berdasarkan timestamp
                   list.sort(function (a, b) {
                     return new Date(b.iso || b.at || 0) - new Date(a.iso || a.at || 0);
                   });
@@ -765,9 +665,7 @@
               this.auditLogs = [];
             }
             this.auditLogPage = 1;
-            
 
-            // 4. Build transactionLogs
             this.transactionLogs = this.posTransactions.slice(-10).reverse().map(function(tx) {
               return {
                 order_id: tx.__id || 'unknown',
@@ -777,7 +675,6 @@
               };
             });
 
-            // 5. Render charts
             var self = this;
             this.$nextTick(function() { self.initCharts(); });
 
@@ -788,10 +685,6 @@
             this.isLoading = false;
           }
         },
-
-        // ============================================================
-        // GETTERS
-        // ============================================================
 
         get auditLogTotalPages() {
           var perPage = Number(this.auditLogPerPage) || 20;
@@ -902,10 +795,6 @@
           return { labels: labels, data: values };
         },
 
-        // ============================================================
-        // ACTIONS
-        // ============================================================
-
         updateOrderStatus(orderId, newStatus) {
           var target = this.orders.find(function(o) { return o.orderId === orderId; });
           if (target) target.status = newStatus;
@@ -922,17 +811,12 @@
             window.FirebaseBridge.updateStatus(orderId, newStatus);
           }
 
-          // Update Firebase REST juga
           fetch(FB_URL + '/orders/' + encodeURIComponent(orderId) + '.json', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status: newStatus, updatedAt: new Date().toISOString() })
           }).catch(function() {});
         },
-
-        // ============================================================
-        // FORMATTING
-        // ============================================================
 
         formatRupiah(number) {
           return new Intl.NumberFormat('id-ID', {
@@ -963,14 +847,9 @@
           }
         },
 
-        // ============================================================
-        // CHARTS
-        // ============================================================
-
         initCharts() {
           var trendData = this.trendChartData;
 
-          // 1. Revenue Trend Chart
           var trendCtx = document.getElementById('revenueTrendChart');
           if (trendCtx && trendCtx.getContext) {
             if (this.revenueChart) {
@@ -1008,7 +887,6 @@
             });
           }
 
-          // 2. Category Donut Chart
           var catCtx = document.getElementById('categoryDonutChart');
           if (catCtx && catCtx.getContext) {
             if (this.categoryChart) {
@@ -1066,10 +944,6 @@
           this.revenueChart.data.datasets[0].data = trendData.data;
           this.revenueChart.update();
         },
-
-        // ============================================================
-        // EXPORT CSV
-        // ============================================================
 
         exportCSV(period) {
           var now = new Date();
