@@ -480,7 +480,9 @@
   <!-- MAIN SCRIPT: Alpine data function -->
   <script>
     // Helper functions — didefinisikan DI LUAR return object
-    var FB_URL = '';
+    var FB_URL = (window.firebaseConfig && window.firebaseConfig.databaseURL)
+      ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
+      : '';
 
     function getLocalDateStr(d) {
       d = d || new Date();
@@ -653,17 +655,24 @@
             }
             
 
-            // 3. POS transactions bulan ini — ✅ OPTIMASI: 1 fetch, bukan loop 30 hari
+            // 3. Transaksi bulan ini — fetch dari Firebase RTDB
             var now = new Date();
             var yyyy = now.getFullYear();
             var mm = String(now.getMonth() + 1).padStart(2, '0');
             var monthParam = yyyy + '-' + mm;
 
             try {
-              var posRes = await fetch('/pos/transactions?month=' + monthParam);
+              // Fetch dari Firebase RTDB: transactions/{monthParam}
+              var posRes = await fetch(FB_URL + '/transactions/' + monthParam + '.json');
               if (posRes.ok) {
-                var posJson = await posRes.json();
-                var rawList = (posJson && Array.isArray(posJson.data)) ? posJson.data : [];
+                var posRaw = await posRes.json();
+                var rawList = [];
+                if (posRaw && typeof posRaw === 'object') {
+                  rawList = Object.entries(posRaw).map(function(entry) {
+                    var k = entry[0], v = entry[1] || {};
+                    return Object.assign({}, v, { id: v.id || k });
+                  });
+                }
                 this.posTransactions = rawList.map(function(tx) {
                   return Object.assign({}, tx, {
                     __date: tx.date || '',
@@ -678,13 +687,22 @@
               this.posTransactions = [];
             }
             
-
-                        // 3b. Load Audit Logs (dari PIN Supervisor actions)
+            // 3b. Load Audit Logs (dari PIN Supervisor actions) - dari Firebase RTDB
             try {
-              var auditRes = await fetch('/pos/audit_logs?limit=200');
+              var auditRes = await fetch(FB_URL + '/audit_logs.json?limitToLast=200');
               if (auditRes.ok) {
-                var auditJson = await auditRes.json();
-                this.auditLogs = (auditJson && Array.isArray(auditJson.data)) ? auditJson.data : [];
+                var auditRaw = await auditRes.json();
+                var rawList = [];
+                if (auditRaw && typeof auditRaw === 'object') {
+                  rawList = Object.entries(auditRaw).map(function(entry) {
+                    var k = entry[0], v = entry[1] || {};
+                    return Object.assign({}, v, { id: v.id || k });
+                  });
+                }
+                // Sort descending by timestamp
+                this.auditLogs = rawList
+                  .sort(function(a, b) { return new Date(b.timestamp || 0) - new Date(a.timestamp || 0); })
+                  .slice(0, 200);
               } else {
                 this.auditLogs = [];
               }
