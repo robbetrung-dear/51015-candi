@@ -1908,7 +1908,7 @@ this.isLoadingMenu = false;
       return;
     }
 
-    if (existing) {
+        if (existing) {
       existing.qty += 1;
     } else {
       this.cart.push({
@@ -1918,7 +1918,7 @@ this.isLoadingMenu = false;
         qty: 1
       });
     }
-    this.playSound('click');
+    return true;
   },
 
   /**
@@ -9342,9 +9342,11 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       return;
     }
     
-    // Tambah ke keranjang
-    this.addToCart(menu);
-    this.playSound('success');
+        // Tambah ke keranjang - gunakan return boolean dari addToCart
+    const added = this.addToCart(menu);
+    if (added) {
+      this.playSound('success');
+    }
   },
 
   /**
@@ -10071,14 +10073,31 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     }
   },
 
-  onReceiveSkuQueryChange() {
+    onReceiveSkuQueryChange() {
     const code = String(this.scanReceiveForm?.skuQuery || '').trim();
     if (!code) {
       this.showToast('Masukkan SKU atau scan barcode terlebih dahulu', 'error');
       this.playSound('error');
       return;
     }
-    this.scanReceiveForm.searched = true;  // ✅ BUG-4: tandai user sudah klik Cari
+    
+    // ✅ Cari item dengan barcodeShort, sku, barcode, atau id
+    const matchedItem = (this.inventoryList || []).find(i => 
+      (i.sku && String(i.sku).toLowerCase() === code.toLowerCase()) ||
+      (i.barcode && String(i.barcode).toLowerCase() === code.toLowerCase()) ||
+      (i.barcodeShort && String(i.barcodeShort).toLowerCase() === code.toLowerCase()) ||
+      (i.id && String(i.id).toLowerCase() === code.toLowerCase())
+    );
+    
+    if (!matchedItem) {
+      // ✅ Perbaikan backtick
+      this.showToast(`SKU/Barcode "${code}" tidak ditemukan di inventori`, 'error');
+      this.playSound('error');
+      return;
+    }
+    
+    this.scanReceiveForm.searched = true;
+    this.scanReceiveForm.matchedItem = matchedItem;
     this.processScanReceive(code);
   },
  
