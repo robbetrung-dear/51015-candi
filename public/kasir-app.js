@@ -11630,7 +11630,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       console.log('[SCANNER] HID listener bound');
     },
 
-    async handleBarcodeScan(code) {
+     async handleBarcodeScan(code) {
       const clean = String(code || '').trim().toUpperCase();
       if (!clean) return;
       console.log('[SCANNER] Scan:', clean);
@@ -11643,9 +11643,12 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         String(it.id || '').toUpperCase() === clean
       );
       if (found) {
-        this.addToCart(found);
-        this.playBeep('success');
-        if (typeof this.showToast === 'function') this.showToast(`✓ ${found.name} ditambahkan`);
+        // ✅ Tangkap nilai return (true jika berhasil, undefined jika stok habis)
+        const added = this.addToCart(found);
+        if (added) {
+          this.playBeep('success');
+          if (typeof this.showToast === 'function') this.showToast(`✓ ${found.name} ditambahkan`);
+        }
         return;
       }
       this.playBeep('error');
