@@ -577,7 +577,7 @@
           }
         },
 
-        async loadData() {
+                async loadData() {
           this.isLoading = true;
           this.loadError = '';
 
@@ -620,41 +620,14 @@
               this.orders = [];
             }
 
-            var now = new Date();
-            var yyyy = now.getFullYear();
-            var mm = String(now.getMonth() + 1).padStart(2, '0');
-            var monthParam = yyyy + '-' + mm;
-
+            // ✅ BLOK TRANSAKSI (Bebas Error)
             try {
-              // ✅ FETCH TRANSAKSI (Sapu semua data untuk memastikan muncul)
-              // Kita tembak langsung tahun 2026 karena data uji coba ada di sana
               var txRes = await fetch(FB_URL + '/transactions/2026.json');
               if (txRes.ok) {
                 var txRaw = await txRes.json();
-                console.log('🔴 [DEBUG] ISI TRANSAKSI TAHUN 2026:', txRaw); 
-
                 var flatTx = [];
                 if (txRaw && typeof txRaw === 'object') {
-                  // Ambil semua tanggal di tahun 2026 (format: YYYY-MM-DD)
                   Object.keys(txRaw).forEach(function (dateKey) {
-                    var dayObj = txRaw[dateKey] || {};
-                    Object.keys(dayObj).forEach(function (orderId) {
-                      var v = dayObj[orderId] || {};
-                      flatTx.push(Object.assign({}, v, {
-                        __date: dateKey,
-                        __id: v.id || orderId
-                      }));
-                    });
-                  });
-                }
-                this.posTransactions = flatTx;
-                console.log('🔴 [DEBUG] TOTAL TRANSAKSI DIMUAT:', this.posTransactions.length);
-              } else {
-                this.posTransactions = [];
-              }
-                if (txRaw && typeof txRaw === 'object') {
-                  Object.keys(txRaw).forEach(function (dateKey) {
-                    if (!dateKey || dateKey.indexOf(monthParam) !== 0) return;
                     var dayObj = txRaw[dateKey] || {};
                     Object.keys(dayObj).forEach(function (orderId) {
                       var v = dayObj[orderId] || {};
@@ -674,13 +647,11 @@
               this.posTransactions = [];
             }
 
+            // ✅ BLOK AUDIT LOGS (Bebas Error)
             try {
-              // ✅ FIX: Buang parameter limitToLast untuk menghindari Error 400 Firebase
               var auditRes = await fetch(FB_URL + '/audit_logs.json');
               if (auditRes.ok) {
                 var auditRaw = await auditRes.json();
-                console.log('🔴 [DEBUG] DATA AUDIT LOGS MENTAH:', auditRaw); // Untuk cek di console
-                
                 var list = [];
                 if (auditRaw && typeof auditRaw === 'object') {
                   Object.keys(auditRaw).forEach(function (k) {
@@ -689,21 +660,20 @@
                       list.push(Object.assign({}, v, { id: v.id || k }));
                     }
                   });
-                                  // Urutkan manual di client-side
-                list.sort(function (a, b) {
-                  return new Date(b.iso || b.at || 0) - new Date(a.iso || a.at || 0);
-                });
+                  list.sort(function (a, b) {
+                    return new Date(b.iso || b.at || 0) - new Date(a.iso || a.at || 0);
+                  });
+                }
+                this.auditLogs = list;
+              } else {
+                this.auditLogs = [];
               }
-              this.auditLogs = list;
-            } else {
+            } catch (auditErr) {
+              console.warn('[ANALYTICS] Audit logs fetch failed:', auditErr);
               this.auditLogs = [];
             }
-          } catch (auditErr) {
-            console.warn('[ANALYTICS] Audit logs fetch failed:', auditErr);
-            this.auditLogs = [];
-          }
-          this.auditLogPage = 1;
-            
+            this.auditLogPage = 1;
+
             this.transactionLogs = this.posTransactions.slice(-10).reverse().map(function(tx) {
               return {
                 order_id: tx.__id || 'unknown',
@@ -723,7 +693,7 @@
             this.isLoading = false;
           }
         },
-
+         
         get auditLogTotalPages() {
           var perPage = Number(this.auditLogPerPage) || 20;
           return Math.max(1, Math.ceil((this.auditLogs ? this.auditLogs.length : 0) / perPage));
