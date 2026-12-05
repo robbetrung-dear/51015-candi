@@ -8988,31 +8988,6 @@ git push -u origin main</pre>
           }
         },
           
-          // Sinkronkan ke Firebase RTDB via Fetch (karena saveSiteConfig tidak ditemukan)
-          var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
-            ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
-            : (window.FB_URL || '').replace(/\/+$/, '');
-            
-          if (fbUrl) {
-            fetch(fbUrl + '/site_config/adminPassword.json', {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify("Dear2226")
-            })
-            .then(function() {
-              console.log('[INDEX] adminPassword reset ke Firebase berhasil.');
-              // Refresh halaman agar state bersih
-              window.location.reload();
-            })
-            .catch(function(err) {
-              console.warn('[INDEX] Gagal reset adminPassword ke Firebase:', err);
-              alert('Reset lokal berhasil, tapi gagal sinkron ke server.');
-            });
-          } else {
-            window.location.reload();
-          }
-        },
-
         verifyAdminLogin() {
           const pwd = (this.adminPasswordInput || '').trim();
 
