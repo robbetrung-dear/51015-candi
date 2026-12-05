@@ -654,10 +654,12 @@
             }
 
             try {
-              // ✅ FETCH AUDIT LOGS (Sudah diperbaiki, menggunakan limitToLast yang valid)
-              var auditRes = await fetch(FB_URL + '/audit_logs.json?limitToLast=200');
+              // ✅ FIX: Buang parameter limitToLast untuk menghindari Error 400 Firebase
+              var auditRes = await fetch(FB_URL + '/audit_logs.json');
               if (auditRes.ok) {
                 var auditRaw = await auditRes.json();
+                console.log('🔴 [DEBUG] DATA AUDIT LOGS MENTAH:', auditRaw); // Untuk cek di console
+                
                 var list = [];
                 if (auditRaw && typeof auditRaw === 'object') {
                   Object.keys(auditRaw).forEach(function (k) {
@@ -666,6 +668,7 @@
                       list.push(Object.assign({}, v, { id: v.id || k }));
                     }
                   });
+                  // Urutkan manual di client-side
                   list.sort(function (a, b) {
                     return new Date(b.iso || b.at || 0) - new Date(a.iso || a.at || 0);
                   });
@@ -675,6 +678,11 @@
                 this.auditLogs = [];
               }
             } catch (auditErr) {
+              console.warn('[ANALYTICS] Audit logs fetch failed:', auditErr);
+              this.auditLogs = [];
+            }
+            } 
+            catch (auditErr) {
               console.warn('[ANALYTICS] Audit logs fetch failed:', auditErr);
               this.auditLogs = [];
             }
