@@ -4,7 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dasbor Analitik & Kasir Real-Time | Dapur Kuliner & Catering</title>
-
+<script>
+  // ✅ TEST KONEKSI FIREBASE LANGSUNG
+  fetch('https://serbu51015-default-rtdb.asia-southeast1.firebasedatabase.app/transactions.json')
+    .then(res => res.json())
+    .then(data => {
+      console.log('🔴 [DEBUG] DATA TRANSACTIONS DARI FIREBASE:', data);
+      if (data) {
+        console.log('🔴 [DEBUG] KEYS TANGGAL:', Object.keys(data));
+      }
+    })
+    .catch(err => console.error('🔴 [DEBUG] GAGAL FETCH FIREBASE:', err));
+</script>
   <!-- Global safety shield -->
   <script>
     window.addEventListener('error', function(event) {
