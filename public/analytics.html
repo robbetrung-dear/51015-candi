@@ -630,6 +630,8 @@
               var txRes = await fetch(FB_URL + '/transactions.json');
               if (txRes.ok) {
                 var txRaw = await txRes.json();
+                // ✅ TAMBAHKAN BARIS INI UNTUK DEBUG
+                console.log('🔴 [DEBUG] ISI TRANSAKSI DARI FIREBASE:', txRaw);
                 var flatTx = [];
                 if (txRaw && typeof txRaw === 'object') {
                   Object.keys(txRaw).forEach(function (dateKey) {
