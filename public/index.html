@@ -8963,7 +8963,7 @@ git push -u origin main</pre>
           // Reset password ke bawaan 'Dear2226' secara rahasia
           localStorage.setItem("dapur_admin_pw", "Dear2226");
           
-          // Sinkronkan ke Firebase RTDB via Fetch
+          // Sinkronkan ke Firebase RTDB via Fetch langsung (hindari ketergantungan FirebaseBridge)
           var fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
             ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
             : (window.FB_URL || '').replace(/\/+$/, '');
@@ -8974,13 +8974,14 @@ git push -u origin main</pre>
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify("Dear2226")
             })
-            .then(function() {
+            .then(function(res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
               console.log('[INDEX] adminPassword reset ke Firebase berhasil.');
               window.location.reload();
             })
             .catch(function(err) {
               console.warn('[INDEX] Gagal reset adminPassword ke Firebase:', err);
-              alert('Reset lokal berhasil, tapi gagal sinkron ke server.');
+              alert('Reset lokal berhasil, tapi gagal sinkron ke server. Cek koneksi internet.');
               window.location.reload();
             });
           } else {
