@@ -482,7 +482,7 @@
     // Helper functions — didefinisikan DI LUAR return object
     var FB_URL = (window.firebaseConfig && window.firebaseConfig.databaseURL)
       ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
-      : (window.FB_URL || '').replace(/\/+$/, '');
+      : (window.FB_URL || 'https://serbu51015-default-rtdb.asia-southeast1.firebasedatabase.app').replace(/\/+$/, '');
 
     function getLocalDateStr(d) {
       d = d || new Date();
@@ -519,11 +519,11 @@
         isLoading: false,
         loadError: '',
 
-        initDashboard() {
+      initDashboard() {
           this.isUnlocked = false;
           this.authCodeInput = '';
           this.authError = '';
-          // Ensure FB_URL is populated
+          // Ensure FB_URL is populated from firebaseConfig if not already set
           if (!FB_URL && window.firebaseConfig && window.firebaseConfig.databaseURL) {
             FB_URL = window.firebaseConfig.databaseURL.replace(/\/+$/, '');
           } else if (!FB_URL && window.FB_URL) {
