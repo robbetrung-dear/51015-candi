@@ -8984,6 +8984,7 @@ git push -u origin main</pre>
               // 3. Fallback terakhir: cek global (jaga-jaga)
               if (!fbUrl) {
                 fbUrl = (window.firebaseConfig && window.firebaseConfig.databaseURL) 
+                  // Ganti jadi single slash:
                   ? window.firebaseConfig.databaseURL.replace(/\/+$/, '')
                   : (window.FB_URL || '').replace(/\/+$/, '');
               }
