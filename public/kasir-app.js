@@ -3238,14 +3238,33 @@ this.isLoadingMenu = false;
         format: [80, pageHeight]
       });
 
-      doc.setFont('courier', 'bold');
-      doc.setFontSize(11);
-      doc.text('', 40, 9, { align: 'center' });
-      doc.setFont('courier', 'normal');
-      doc.setFontSize(7.5);
-      doc.text('Jl. Kuliner Viral No. 88, Jaksel', 40, 13, { align: 'center' });
-      doc.text('Telp/WA: 0812-3456-7890', 40, 17, { align: 'center' });
-      doc.text('================================', 40, 21, { align: 'center' });
+        // ✅ FIX: Ambil Nama Toko & Alamat secara dinamis dari siteInfo
+        var namaToko = (this.siteInfo && this.siteInfo.brandName) ? String(this.siteInfo.brandName).toUpperCase() : 'NAMA TOKO';
+        var alamatToko = (this.siteInfo && this.siteInfo.address) ? String(this.siteInfo.address) : 'Alamat Toko';
+        var teleponToko = (this.siteInfo && this.siteInfo.phone) ? String(this.siteInfo.phone) : '-';
+
+        // Header: Nama Toko (Dibungkus jika kepanjangan)
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(11);
+        var brandLines = doc.splitTextToSize(namaToko, 72);
+        var currentY = 9;
+        brandLines.forEach(function(line) {
+          doc.text(line, 40, currentY, { align: 'center' });
+          currentY += 5;
+        });
+
+        // Header: Alamat & Telepon
+        doc.setFont('courier', 'normal');
+        doc.setFontSize(7.5);
+        var alamatLines = doc.splitTextToSize(alamatToko, 72);
+        alamatLines.forEach(function(line) {
+          doc.text(line, 40, currentY, { align: 'center' });
+          currentY += 4;
+        });
+        
+        doc.text('Telp/WA: ' + teleponToko, 40, currentY, { align: 'center' });
+        currentY += 4;
+        doc.text('================================', 40, currentY, { align: 'center' });
 
       let y = 25;
       doc.text(`No. Order : ${order.id || 'T' + Date.now()}`, 5, y); y += 4;
