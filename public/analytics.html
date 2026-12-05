@@ -620,9 +620,30 @@
           }
         },
 
-        async loadData() {
+                async loadData() {
           this.isLoading = true;
           this.loadError = '';
+
+          // ✅ FIX: Ambil URL Firebase secara dinamis dari API Cloudflare
+          if (!FB_URL) {
+            try {
+              var cfgRes = await fetch('/api/firebase-config');
+              if (cfgRes.ok) {
+                var cfgJson = await cfgRes.json();
+                if (cfgJson && cfgJson.databaseURL) {
+                  FB_URL = String(cfgJson.databaseURL).replace(/\/+$/, '');
+                }
+              }
+            } catch (e) {
+              console.warn('[ANALYTICS] Gagal ambil config dari /api/firebase-config:', e);
+            }
+          }
+
+          if (!FB_URL) {
+            this.loadError = 'Konfigurasi Firebase tidak ditemukan.';
+            this.isLoading = false;
+            return;
+          }
 
           try {
             // 1. Menu items
@@ -661,66 +682,61 @@
             }
             
 
-            // 3. Transaksi bulan ini — fetch dari Firebase RTDB (struktur: transactions/YYYY-MM-DD/{ORDER_ID}/tot)
+                        // ✅ FIX: Baca langsung dari Firebase RTDB, bukan endpoint palsu /pos/...
+            // Struktur DB: transactions/{YYYY-MM-DD}/{ORDER_ID}/tot
             var now = new Date();
             var yyyy = now.getFullYear();
             var mm = String(now.getMonth() + 1).padStart(2, '0');
-            var startDate = yyyy + '-' + mm + '-01';
-            var endDate = yyyy + '-' + mm + '-' + new Date(yyyy, now.getMonth() + 1, 0).getDate().toString().padStart(2, '0');
+            var monthParam = yyyy + '-' + mm;
 
             try {
-              // Query Firebase RTDB berdasarkan Key (Tanggal)
-              var startDateKey = yyyy + '-' + mm + '-01';
-              var endDateKey = yyyy + '-' + mm + '-' + new Date(yyyy, now.getMonth() + 1, 0).getDate().toString().padStart(2, '0');
-              var queryParams = 'orderBy="$key"&startAt="' + startDateKey + '"&endAt="' + endDateKey + '"&print=pretty';
-              var posRes = await fetch(FB_URL + '/transactions.json?' + queryParams);
-              if (posRes.ok) {
-                var posRaw = await posRes.json();
-                var rawList = [];
-                if (posRaw && typeof posRaw === 'object') {
-                  // Response: { "2026-12-05": { "orderId1": {tot: 20000, date: "2026-12-05"}, ... } }
-                  Object.entries(posRaw).forEach(function(dateEntry) {
-                    var dateKey = dateEntry[0];
-                    var orders = dateEntry[1];
-                    if (orders && typeof orders === 'object') {
-                      Object.entries(orders).forEach(function(orderEntry) {
-                        var orderId = orderEntry[0];
-                        var orderData = orderEntry[1] || {};
-                        rawList.push(Object.assign({}, orderData, { 
-                          id: orderData.id || orderId,
-                          __date: orderData.date || dateKey,
-                          __id: orderId
-                        }));
-                      });
-                    }
+              // Ambil SELURUH transaksi, lalu filter bulan ini
+              var txRes = await fetch(FB_URL + '/transactions.json');
+              if (txRes.ok) {
+                var txRaw = await txRes.json();
+                var flatTx = [];
+                if (txRaw && typeof txRaw === 'object') {
+                  Object.keys(txRaw).forEach(function (dateKey) {
+                    // Hanya proses tanggal di bulan berjalan (format YYYY-MM-DD)
+                    if (!dateKey || dateKey.indexOf(monthParam) !== 0) return;
+                    var dayObj = txRaw[dateKey] || {};
+                    Object.keys(dayObj).forEach(function (orderId) {
+                      var v = dayObj[orderId] || {};
+                      flatTx.push(Object.assign({}, v, {
+                        __date: dateKey,
+                        __id: v.id || orderId
+                      }));
+                    });
                   });
                 }
-                this.posTransactions = rawList;
+                this.posTransactions = flatTx;
               } else {
-                console.warn('POS transactions fetch failed:', posRes.status);
                 this.posTransactions = [];
               }
             } catch (posErr) {
-              console.warn('POS transactions fetch error:', posErr);
+              console.warn('[ANALYTICS] Transactions fetch error:', posErr);
               this.posTransactions = [];
             }
-            
-            // 3b. Load Audit Logs (dari PIN Supervisor actions) - dari Firebase RTDB
+
+            // ✅ FIX: Audit logs — path Firebase yang benar (/audit_logs/ bukan /pos/)
             try {
               var auditRes = await fetch(FB_URL + '/audit_logs.json?limitToLast=200');
               if (auditRes.ok) {
                 var auditRaw = await auditRes.json();
-                var rawList = [];
+                var list = [];
                 if (auditRaw && typeof auditRaw === 'object') {
-                  rawList = Object.entries(auditRaw).map(function(entry) {
-                    var k = entry[0], v = entry[1] || {};
-                    return Object.assign({}, v, { id: v.id || k });
+                  Object.keys(auditRaw).forEach(function (k) {
+                    var v = auditRaw[k];
+                    if (v && typeof v === 'object') {
+                      list.push(Object.assign({}, v, { id: v.id || k }));
+                    }
+                  });
+                  // Urutkan descending berdasarkan timestamp
+                  list.sort(function (a, b) {
+                    return new Date(b.iso || b.at || 0) - new Date(a.iso || a.at || 0);
                   });
                 }
-                // Sort descending by timestamp
-                this.auditLogs = rawList
-                  .sort(function(a, b) { return new Date(b.timestamp || 0) - new Date(a.timestamp || 0); })
-                  .slice(0, 200);
+                this.auditLogs = list;
               } else {
                 this.auditLogs = [];
               }
@@ -729,7 +745,6 @@
               this.auditLogs = [];
             }
             this.auditLogPage = 1;
-            
             
 
             // 4. Build transactionLogs
