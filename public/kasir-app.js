@@ -10295,6 +10295,11 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         this.scanReceiveForm.skuQuery = '';
         this.scanReceiveForm.matchedItem = null;
         this.scanReceiveForm.qty = 1;
+        // ✅ Refocus input agar scan berikutnya masuk ke form, bukan HID listener
+        this.$nextTick(() => {
+          const input = this.$refs.scanReceiveInput;
+          if (input) input.focus();
+        });
       }
     } else {
       this.playSound('error');
