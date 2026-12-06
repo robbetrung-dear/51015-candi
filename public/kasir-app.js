@@ -7018,10 +7018,12 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const revenueMap = {};
       const nameMap = {};
 
-            for (const tx of transactions) {
+                  for (const tx of transactions) {
         // Kadang data keranjang disimpan dengan nama tx.orderItems atau tx.cart
-        const itemsList = tx.items || tx.orderItems || tx.cart || [];
-        if (!Array.isArray(itemsList)) continue;
+        // Firebase RTDB menyimpan Array sebagai Object {"0": {...}, "1": {...}}
+        const rawItems = tx.items || tx.orderItems || tx.cart || [];
+        const itemsList = Array.isArray(rawItems) ? rawItems : Object.values(rawItems);
+        if (!itemsList || itemsList.length === 0) continue;
 
         for (const it of itemsList) {
           let mId, mQty, mPrice;
@@ -7030,7 +7032,6 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
             mQty = Number(it[1]) || 1;
             mPrice = Number(it[2]) || 0;
           } else {
-            // Perbaikan: Operator || dikembalikan
             mId = it.id || it.menuId || it.id_menu || it.menu_id;
             mQty = Number(it.qty || it.quantity || it.qty_order) || 1;
             mPrice = Number(it.price || it.harga || it.price_per_unit || it.harga_jual) || 0;
@@ -7467,12 +7468,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     });
   },
 
-    updateCharts() {
+        updateCharts() {
     if (this.activeTab !== 'laporan') return;
-    // Tunggu DOM stabil sebelum menggambar ulang
-    requestAnimationFrame(() => {
-      this.renderTopMenuChart();
-      this.renderHourlySalesChart();
+    // Tunggu DOM stabil dan tab sepenuhnya terlihat sebelum menggambar ulang
+    this.$nextTick(() => {
+      requestAnimationFrame(() => {
+        this.renderTopMenuChart();
+        this.renderHourlySalesChart();
+      });
     });
   },
 
