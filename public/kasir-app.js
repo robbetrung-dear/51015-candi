@@ -3121,9 +3121,9 @@ this.isLoadingMenu = false;
       let parsedItems = [];
       
       if (Array.isArray(txData.items)) {
-        parsedItems = txData.items.map(it => {
+          parsedItems = txData.items.map(it => {
           if (Array.isArray(it)) {
-            // ✅ FIX C1: Lookup nama menu dari menuList
+            // ✅ FIX C1: Lookup nama menu dari menuList untuk format array
             const menuId = it[0];
             const menu = (this.menuList || []).find(m => m.id === menuId);
             return {
@@ -3133,9 +3133,13 @@ this.isLoadingMenu = false;
               price: Number(it[2]) || 0
             };
           }
-            return {
+          // ✅ FIX: Format object — lookup nama menu dari menuList pakai id/menuId
+          const menuId = it.id || it.menuId;
+          const menu = (this.menuList || []).find(m => m.id === menuId);
+          const resolvedName = menu ? menu.name : (it.name || it.menuName || 'Menu Pesanan');
+          return {
             id: it.id || it.menuId || ('it_' + Math.random()),
-            name: it.name || it.menuName || it.id || 'Menu Pesanan',
+            name: resolvedName,
             qty: Number(it.qty || it.quantity || 1),
             price: Number(it.price || it.harga || 0),
             basePrice: (it.basePrice !== undefined) ? Number(it.basePrice) : Number(it.price || it.harga || 0),
@@ -3278,12 +3282,23 @@ this.isLoadingMenu = false;
 
         (order.items || []).forEach(it => {
         const name = it.name || (Array.isArray(it) ? it[0] : 'Menu');
+        // ✅ FIX: Lookup nama menu dari menuList untuk array & object
+        let resolvedName = name;
+        if (Array.isArray(it)) {
+          const menuId = it[0];
+          const menu = (this.menuList || []).find(m => m.id === menuId);
+          if (menu) resolvedName = menu.name;
+        } else if (it.id || it.menuId) {
+          const menuId = it.id || it.menuId;
+          const menu = (this.menuList || []).find(m => m.id === menuId);
+          if (menu) resolvedName = menu.name; // <-- KURUNG KURAWAL YANG HILANG SUDAH DIPERBAIKI DI SINI
+        }
         const qty = it.qty || (Array.isArray(it) ? it[1] : 1);
         const basePrice = (it.basePrice !== undefined) ? Number(it.basePrice) : (Number(it.price) || (Array.isArray(it) ? Number(it[2]) : 0));
         const itemDiscount = Number(it.itemDiscount) || 0;
         const itemTotal = qty * basePrice;
         doc.setFont('courier', 'bold');
-        const nameLines = doc.splitTextToSize(String(name), 50);
+        const nameLines = doc.splitTextToSize(String(resolvedName), 50);
         nameLines.forEach((line, idx) => {
           doc.text(line, 5, y);
           if (idx === nameLines.length - 1) {
@@ -3387,9 +3402,21 @@ this.isLoadingMenu = false;
         doc.text(`Kasir     : ${this.kasirInfo.name}`, 5, y); y += 4;
         doc.text('--------------------------------', 40, y, { align: 'center' }); y += 4;
 
-                  (order.items || []).forEach(it => {
-          const itemName = it.name || 'Menu';
-          const nameLines = doc.splitTextToSize(itemName, 50);
+                            (order.items || []).forEach(it => {
+            const itemName = it.name || 'Menu';
+            // ✅ FIX: Lookup nama menu dari menuList untuk semua format
+            let resolvedName = itemName;
+            let menuId = null;
+            if (Array.isArray(it)) {
+              menuId = it[0];
+            } else if (it.id || it.menuId) {
+              menuId = it.id || it.menuId;
+            }
+            if (menuId) { 
+              const menu = (this.menuList || []).find(m => m.id === menuId); 
+              if (menu) resolvedName = menu.name; 
+            }
+            const nameLines = doc.splitTextToSize(resolvedName, 50);
           nameLines.forEach((line, idx) => {
             doc.text(line + (idx === nameLines.length - 1 ? ` x${it.qty || 1}` : ''), 5, y);
             y += 4;
