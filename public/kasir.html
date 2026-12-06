@@ -4370,7 +4370,7 @@
             <template x-for="it in (currentOrder ? currentOrder.items : cart)" :key="it.id">
               <div>
                 <div class="flex justify-between font-bold items-start gap-2">
-                  <span class="break-words whitespace-normal leading-tight" x-text="it.name"></span>
+                  <span class="break-words whitespace-normal leading-tight" x-text="it.name || it.menuName || 'Menu'"></span>
                   <span class="whitespace-nowrap flex-shrink-0" x-text="formatRupiah((it.basePrice !== undefined ? it.basePrice : it.price) * it.qty)"></span>
                 </div>
                 <div class="text-[10px] text-stone-500 flex justify-between">
