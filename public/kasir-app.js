@@ -10694,7 +10694,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     }
   },
 
-    shareReceiveReceiptWA(record) {
+      shareReceiveReceiptWA(record) {
     const rec = record || this.currentReceiveRecord;
     if (!rec) return;
 
@@ -10705,33 +10705,64 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       phone = sup?.contact || '';
     }
 
-    if (!phone) {
-      this.showToast('Nomor WA supplier belum diisi — isi dulu di form Scan Bahan Masuk', 'error');
-      return;
-    }
-
-    // Normalize: 08xxx / 8xxx → 62xxx
-    let cleanPhone = String(phone).replace(/[^0-9]/g, '');
-    if (cleanPhone.startsWith('0')) cleanPhone = '62' + cleanPhone.slice(1);
-    else if (cleanPhone.startsWith('8')) cleanPhone = '62' + cleanPhone;
-
     // Build message
     const itemsText = (rec.items || []).map(i =>
       `- ${i.name} (${i.sku}): ${i.qty} ${i.unit} x Rp ${this.formatNumber(i.price)} = Rp ${this.formatNumber(i.total)}`
     ).join('\n');
+    
     const msg = `*BUKTI TANDA TERIMA BARANG KONSINYASI*\n${this.customKasirTitle}\n\nNo. Terima: ${rec.receiveId}\nTanggal: ${rec.date} ${rec.time || ''}\nSupplier: ${rec.supplierName}\n\n*Daftar Barang:*\n${itemsText}\n\n*Total Nilai: Rp ${this.formatNumber(rec.totalValue)}*\n\nBarang titipan konsinyasi telah diterima dengan baik. Terima kasih! 🙏`;
 
-    // ✅ FIX: window.open SINKRON (dalam user gesture) — popup blocker tidak block
-    const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
-    const win = window.open(waUrl, '_blank');
+    // --- LOGIKA WA (Buka tab baru) ---
+    if (phone) {
+      let cleanPhone = String(phone).replace(/[^0-9]/g, '');
+      if (cleanPhone.startsWith('0')) cleanPhone = '62' + cleanPhone.slice(1);
+      else if (cleanPhone.startsWith('8')) cleanPhone = '62' + cleanPhone;
 
-    if (!win) {
-      // Popup benar-benar diblok → kasih user fallback link manual
-      this.showToast('Popup diblok browser — izinkan popup untuk kirim WA', 'error');
-      console.warn('[WA-RECEIPT] Popup blocked for', cleanPhone);
+      const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+      const win = window.open(waUrl, '_blank');
+
+      if (!win) {
+        this.showToast('Popup WA diblok browser — izinkan popup untuk kirim', 'error');
+        console.warn('[WA-RECEIPT] Popup blocked for', cleanPhone);
+      } else {
+        this.showToast(`WhatsApp dibuka — kirim ke ${cleanPhone}`, 'success');
+        console.log('[WA-RECEIPT] ✅ WA opened for', cleanPhone);
+      }
     } else {
-      this.showToast(`WhatsApp dibuka — kirim ke ${cleanPhone}`, 'success');
-      console.log('[WA-RECEIPT] ✅ WA opened for', cleanPhone);
+      console.warn('[WA-RECEIPT] Nomor WA supplier kosong, melewati WA.');
+    }
+
+    // --- LOGIKA TELEGRAM (Kirim background) ---
+    const token = String(this.siteConfig?.telegramBotToken || '').trim();
+    const chatId = String(this.siteConfig?.telegramChatId || '').trim();
+    
+    if (token && chatId) {
+      const tgUrl = `https://api.telegram.org/bot${token}/sendMessage`;
+      const payload = {
+        chat_id: chatId,
+        text: msg,
+        parse_mode: 'Markdown'
+      };
+      
+      fetch(tgUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(res => {
+        if (res.ok) {
+          console.log('[TG-RECEIPT] ✅ Telegram sent to', chatId);
+          this.showToast('Laporan juga terkirim ke Telegram', 'success');
+        } else {
+          console.warn('[TG-RECEIPT] Telegram API error:', res.status);
+          this.showToast('Gagal kirim ke Telegram, cek Chat ID/Token', 'error');
+        }
+      })
+      .catch(err => {
+        console.warn('[TG-RECEIPT] Telegram fetch error:', err);
+      });
+    } else {
+      console.warn('[TG-RECEIPT] Token atau Chat ID Telegram kosong, melewati Telegram.');
     }
   },
 
