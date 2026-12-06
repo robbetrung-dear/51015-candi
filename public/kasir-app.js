@@ -7018,18 +7018,22 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const revenueMap = {};
       const nameMap = {};
 
-      for (const tx of transactions) {
-        if (!Array.isArray(tx.items)) continue;
-        for (const it of tx.items) {
+            for (const tx of transactions) {
+        // Kadang data keranjang disimpan dengan nama tx.orderItems atau tx.cart
+        const itemsList = tx.items || tx.orderItems || tx.cart || [];
+        if (!Array.isArray(itemsList)) continue;
+
+        for (const it of itemsList) {
           let mId, mQty, mPrice;
           if (Array.isArray(it)) {
             mId = it[0];
             mQty = Number(it[1]) || 1;
             mPrice = Number(it[2]) || 0;
           } else {
-            mId = it.id || it.menuId;
-            mQty = Number(it.qty || it.quantity) || 1;
-            mPrice = Number(it.price || it.harga) || 0;
+            // Perbaikan: Operator || dikembalikan
+            mId = it.id || it.menuId || it.id_menu || it.menu_id;
+            mQty = Number(it.qty || it.quantity || it.qty_order) || 1;
+            mPrice = Number(it.price || it.harga || it.price_per_unit || it.harga_jual) || 0;
           }
           if (!mId) continue;
 
@@ -7064,18 +7068,33 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
    * Group transaksi bulan ini by jam (0-23)
    * Return array 24 angka untuk line chart
    */
-    async loadPenjualanPerJam() {
+        async loadPenjualanPerJam() {
     try {
       const { start, end } = this.getReportDateRange();
-
       const transactions = await this.fetchTransactionsInRange(start, end);
 
       const hourlyTotals = new Array(24).fill(0);
       for (const tx of transactions) {
-        if (!tx.t) continue;
-        const d = new Date(Number(tx.t) || tx.t);
-        const hour = d.getHours();
+        let hour = 0;
+        // Ambil timestamp dari berbagai kemungkinan properti
+        const rawTime = tx.t || tx.timestamp || tx.date;
+        
+        if (rawTime) {
+          // Jika formatnya hanya string tanggal (YYYY-MM-DD), asumsikan jam 12 siang
+          if (typeof rawTime === 'string' && rawTime.length <= 10) {
+            hour = 12;
+          } else {
+            const d = new Date(Number(rawTime) || rawTime);
+            if (!isNaN(d.getTime())) {
+              hour = d.getHours();
+            }
+          }
+        } else if (tx.__date) {
+          hour = 12;
+        }
+
         if (hour >= 0 && hour < 24) {
+          // Perbaikan: Operator || dikembalikan
           hourlyTotals[hour] += Number(tx.tot || tx.total || tx.amount || 0);
         }
       }
@@ -7088,7 +7107,6 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       return this.jamSibukData;
     }
   },
-
   /**
    * Perbandingan minggu ini vs minggu lalu
    */
