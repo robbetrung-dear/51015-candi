@@ -4290,36 +4290,37 @@
               <span class="text-[10px] text-stone-400">Tersimpan aman di browser & auto-connect</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label class="block text-xs font-bold text-stone-700 uppercase mb-1">API Key (apiKey) *</label>
-                <input type="text" x-model="firebaseConfigInput.apiKey" placeholder="AIzaSy..." class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-white font-mono" />
+                <input type="password" x-model="firebaseConfigInput.apiKey" placeholder="AIzaSy..." class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-gray-100 text-gray-500 font-mono cursor-not-allowed" readonly />
               </div>
               <div>
                 <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Project ID (projectId) *</label>
-                <input type="text" x-model="firebaseConfigInput.projectId" placeholder="dapur-kuliner-viral-xxxx" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-white font-mono" />
+                <input type="text" x-model="firebaseConfigInput.projectId" placeholder="dapur-kuliner-viral-xxxx" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-gray-100 text-gray-500 font-mono cursor-not-allowed" readonly />
               </div>
               <div>
                 <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Database URL (databaseURL) *</label>
-                <input type="url" x-model="firebaseConfigInput.databaseURL" placeholder="https://dapur-xxxx-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-white font-mono" />
+                <input type="url" x-model="firebaseConfigInput.databaseURL" placeholder="https://dapur-xxxx-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-gray-100 text-gray-500 font-mono cursor-not-allowed" readonly />
               </div>
               <div>
                 <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Auth Domain (authDomain)</label>
-                <input type="text" x-model="firebaseConfigInput.authDomain" placeholder="dapur-xxxx.firebaseapp.com" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-white font-mono" />
+                <input type="text" x-model="firebaseConfigInput.authDomain" placeholder="dapur-xxxx.firebaseapp.com" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-gray-100 text-gray-500 font-mono cursor-not-allowed" readonly />
               </div>
               <div>
                 <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Storage Bucket (storageBucket)</label>
-                <input type="text" x-model="firebaseConfigInput.storageBucket" placeholder="dapur-xxxx.firebasestorage.app" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-white font-mono" />
+                <input type="text" x-model="firebaseConfigInput.storageBucket" placeholder="dapur-xxxx.firebasestorage.app" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-gray-100 text-gray-500 font-mono cursor-not-allowed" readonly />
               </div>
               <div>
                 <label class="block text-xs font-bold text-stone-700 uppercase mb-1">App ID (appId)</label>
-                <input type="text" x-model="firebaseConfigInput.appId" placeholder="1:123456789:web:abcdef" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-white font-mono" />
+                <input type="text" x-model="firebaseConfigInput.appId" placeholder="1:123456789:web:abcdef" class="w-full p-2.5 rounded-xl border border-stone-300 text-xs bg-gray-100 text-gray-500 font-mono cursor-not-allowed" readonly />
               </div>
             </div>
 
-            <!-- Tombol Aksi Kredensial -->
+                        <!-- Tombol Aksi Kredensial -->
             <div class="pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2">
+              <!-- Tombol Simpan & Terapkan Kredensial disembunyikan karena auto-connect -->
+              <!-- <div class="flex items-center gap-2">
                 <button 
                   type="button" 
                   @click="saveFirebaseCredentials()" 
@@ -4327,7 +4328,7 @@
                   <i class="fa-solid fa-floppy-disk"></i>
                   <span>Simpan & Terapkan Kredensial</span>
                 </button>
-              </div>
+              </div> -->
 
               <div class="flex items-center gap-2">
                 <button 
