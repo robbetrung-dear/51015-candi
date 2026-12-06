@@ -7467,10 +7467,13 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     });
   },
 
-  updateCharts() {
+    updateCharts() {
     if (this.activeTab !== 'laporan') return;
-    this.renderTopMenuChart();
-    this.renderHourlySalesChart();
+    // Tunggu DOM stabil sebelum menggambar ulang
+    requestAnimationFrame(() => {
+      this.renderTopMenuChart();
+      this.renderHourlySalesChart();
+    });
   },
 
   renderCharts() {
@@ -7515,9 +7518,10 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           hoverBackgroundColor: '#047857'
         }]
       },
-      options: {
+        options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: false,
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -7573,9 +7577,10 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           pointBackgroundColor: '#ea580c'
         }]
       },
-      options: {
+        options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: false,
         plugins: {
           legend: { display: false },
           tooltip: {
