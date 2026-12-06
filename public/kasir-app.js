@@ -7440,9 +7440,12 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
 
   initCharts() {
     if (typeof Chart === 'undefined') return;
+    // Tunggu layout browser selesai dihitung (width container chart) sebelum render
     this.$nextTick(() => {
-      this.renderTopMenuChart();
-      this.renderHourlySalesChart();
+      requestAnimationFrame(() => {
+        this.renderTopMenuChart();
+        this.renderHourlySalesChart();
+      });
     });
   },
 
