@@ -116,6 +116,10 @@ window.kasirApp = () => ({
   editModalInput: 0,             // input sementara banner
   autoJournalShiftDiff: false,  // ✅ FITUR-1: toggle auto-jurnal selisih kas close shift (sync dari site_config)
 
+  // ✅ Telegram Bot Config (sync dari site_config)
+  telegramBotToken: '',
+  telegramChatId: '',
+
   // Modal State
   paymentModal: false,
   cashModal: false,
@@ -751,9 +755,18 @@ try {
           this.autoJournalShiftDiff = Boolean(val.autoJournalShiftDiff);
           console.log('[KASIR] ✅ Auto-Jurnal Shift Diff:', this.autoJournalShiftDiff);
         }
-        if (val.scannerEnabled !== undefined) {
+                if (val.scannerEnabled !== undefined) {
           this.scannerEnabled = Boolean(val.scannerEnabled);
           console.log('[KASIR] ✅ Scanner HID enabled:', this.scannerEnabled);
+        }
+        // ✅ Telegram Bot Config dari site_config
+        if (val.telegramBotToken) {
+          this.telegramBotToken = String(val.telegramBotToken).trim();
+          console.log('[KASIR] ✅ Telegram Bot Token loaded from Firebase');
+        }
+        if (val.telegramChatId) {
+          this.telegramChatId = String(val.telegramChatId).trim();
+          console.log('[KASIR] ✅ Telegram Chat ID loaded from Firebase');
         }
         }
       }
@@ -10928,7 +10941,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
    * ✅ SPRINT 2 Phase 1B: Kirim laporan EOD konsinyasi ke owner
    * mode: 'test' (preview only) | 'live' (kirim WA via Fonnte)
    */
-    async sendEODReportToOwner(mode = 'test') {
+      async sendEODReportToOwner(mode = 'test') {
     try {
       const reportText = this.buildOwnerReportText();
       if (!reportText || reportText.includes('Tidak ada data')) {
@@ -10940,10 +10953,36 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         Number(s.soldQty) > 0 || Number(s.unsoldQty) > 0 || Number(s.totalHutang) > 0
       ).length;
 
-      // ✅ Ambil Telegram config dari siteConfig
-      const telegramBotToken = String(this.siteConfig?.telegramBotToken || '').trim();
-      const telegramChatId = String(this.siteConfig?.telegramChatId || '').trim();
-      
+      // ✅ Fallback: ambil Telegram config langsung dari Firebase jika state kosong
+      let telegramBotToken = String(this.telegramBotToken || '').trim();
+      let telegramChatId = String(this.telegramChatId || '').trim();
+
+      if (!telegramBotToken || !telegramChatId) {
+        try {
+          const fbUrl = (window.FIREBASE_DATABASE_URL || 'https://digitalculinary-app-default-rtdb.asia-southeast1.firebasedatabase.app').replace(/\/$/, '');
+          const apiKey = window.FIREBASE_API_KEY || '';
+          const auth = apiKey ? `?auth=${encodeURIComponent(apiKey)}` : '';
+          
+          if (!telegramBotToken) {
+            const tokenRes = await fetch(`${fbUrl}/site_config/telegramBotToken.json${auth}`);
+            if (tokenRes.ok) {
+              const val = await tokenRes.json();
+              if (val) telegramBotToken = String(val).trim();
+            }
+          }
+          if (!telegramChatId) {
+            const chatRes = await fetch(`${fbUrl}/site_config/telegramChatId.json${auth}`);
+            if (chatRes.ok) {
+              const val = await chatRes.json();
+              if (val) telegramChatId = String(val).trim();
+            }
+          }
+          console.log('[EOD-REPORT] Telegram config fallback fetched:', { hasToken: !!telegramBotToken, hasChatId: !!telegramChatId });
+        } catch (fbErr) {
+          console.warn('[EOD-REPORT] Firebase fallback fetch failed:', fbErr.message);
+        }
+      }
+
       const res = await fetch('/api/eod-report-konsinyasi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -10953,7 +10992,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           mode,
           supplierCount: activeCount,
           totalBayar: Number(this.settlementTotalHutang) || 0,
-          telegramBotToken, // ✅ Kirim ke server
+          // ✅ Kirim Telegram config ke server
+          telegramBotToken,
           telegramChatId
         })
       });
