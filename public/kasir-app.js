@@ -10943,7 +10943,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       // ✅ Ambil Telegram config dari siteConfig
       const telegramBotToken = String(this.siteConfig?.telegramBotToken || '').trim();
       const telegramChatId = String(this.siteConfig?.telegramChatId || '').trim();
-
+      
       const res = await fetch('/api/eod-report-konsinyasi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -10953,7 +10953,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           mode,
           supplierCount: activeCount,
           totalBayar: Number(this.settlementTotalHutang) || 0,
-          telegramBotToken,
+          telegramBotToken, // ✅ Kirim ke server
           telegramChatId
         })
       });
@@ -10969,7 +10969,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         this.playSound('success');
         return true;
       } else {
-        this.showToast('Gagal: ' + (json.error || 'Unknown'), 'error');
+        // ✅ Tampilkan json.message (dari server) atau json.error
+        this.showToast('Gagal: ' + (json.message || json.error || 'Unknown'), 'error');
         this.playSound('error');
         return false;
       }
