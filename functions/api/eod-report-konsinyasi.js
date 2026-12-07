@@ -248,7 +248,7 @@ export async function onRequest(context) {
       else if (tgSuccess) responseMessage = 'Laporan terkirim ke Telegram (WA tidak dikirim/token kosong).';
       else responseMessage = 'Gagal kirim ke WA maupun Telegram.';
 
-      return jsonResponse({
+            return jsonResponse({
         success: overallSuccess,
         mode: 'live',
         provider: 'fonnte',
@@ -257,7 +257,7 @@ export async function onRequest(context) {
         tgResult: logPayload.tgResult,
         tgStatus: logPayload.tgStatus,
         logKey
-      }, overallSuccess ? 200 : 502);
+      }, 200); // ✅ Selalu kembalikan 200 OK agar browser tidak menganggap ini Server Crash (502)
     }
 
     return jsonResponse({ success: false, error: `Provider '${provider}' belum didukung` }, 400);
