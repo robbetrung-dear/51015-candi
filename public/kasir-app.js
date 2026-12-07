@@ -8903,13 +8903,13 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         else if (/^\d{12}$/.test(cleanText)) fmt = 'UPC';
         else fmt = 'CODE128';
       }
-                  window.JsBarcode(canvas, cleanText, {
-        format: fmt, // Tetap CODE128 agar garis rata
-        width: 5,
-        height: 150,
-        displayValue: true, // ✅ Biarkan JsBarcode menggambar teksnya (tidak terbelah)
-        fontSize: 28,
-        margin: 5, 
+              window.JsBarcode(canvas, cleanText, {
+        format: fmt, 
+        width: 3,         // Sedikit lebih tipis agar proporsional di PDF
+        height: 80,       // ✅ Dikurangi dari 150 agar tidak terlalu jangkung saat dimasukkan PDF
+        displayValue: true, // ✅ Biarkan JsBarcode menggambar teksnya
+        fontSize: 20,     // Proporsional dengan tinggi 80
+        margin: 10, 
         background: '#ffffff'
       });
       
@@ -8980,25 +8980,16 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       // Paksa CODE128 jika teks terlalu panjang untuk EAN8
       if (fmt === 'EAN8' && cleanText.length !== 8) fmt = 'CODE128';
       
-      window.JsBarcode(canvas, cleanText, {
-        format: fmt,
-        width: 5,
-        height: 150,
-        displayValue: false,
-        fontSize: 28,
-        margin: 5, 
-        marginBottom: 40,
+            window.JsBarcode(canvas, cleanText, {
+        format: fmt, 
+        width: 3,         // ✅ Dibuat lebih tipis
+        height: 80,       // ✅ Dikurangi dari 150 agar tidak jangkung
+        displayValue: true, // ✅ Biarkan JsBarcode menggambar teksnya sendiri
+        fontSize: 20,     
+        margin: 10,       
         background: '#ffffff'
       });
-
-      // ✅ Gambar teks manual di tengah bawah
-      const ctx = canvas.getContext('2d');
-      ctx.font = 'bold 24px Arial';
-      ctx.fillStyle = '#000000';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(cleanText, canvas.width / 2, canvas.height - 25);
-
+      
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('generateBarcodePDF error:', e.message);
@@ -9708,13 +9699,13 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       doc.setFontSize(16); // ✅ Ukuran font diperkecil agar proporsional
       doc.setTextColor(30, 30, 30);
       // ✅ Jarak nama lebih rapat (-10)
-      // ✅ Posisi teks nama dinaikkan (centerY - 25) agar tidak tertutup gambar
-   doc.text(itemName, centerX, centerY - 25, { align: 'center', maxWidth: 180 });
+         // ✅ Posisi teks nama menu
+   doc.text(itemName, centerX, centerY - 20, { align: 'center', maxWidth: 180 });
 
    const barcodeW = 80;
-   const barcodeH = 35;
+   const barcodeH = 45; // ✅ Tinggi ditambah dari 35 menjadi 45 agar teks angka tidak terhimpit
    
-   // ✅ Gambar barcode diletakkan di posisi centerY (tidak menutupi teks)
+   // ✅ Gambar barcode diletakkan di posisi centerY
    doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY, barcodeW, barcodeH);
 
       // ✅ Teks SKU manual dihapus karena angka sudah muncul otomatis di bawah barcode
