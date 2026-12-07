@@ -9577,7 +9577,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       return;
     }
 
-        try {
+            try {
       // ✅ Opsi C: pakai barcodeShort untuk item internal
                         // ✅ AMBIL BARCODE PENDEK (8 DIGIT) & CEGAH CRASH
       let code = item.barcodeShort;
@@ -9585,14 +9585,16 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         try { code = this.extractEAN8FromSKU(item.sku); } catch(e) {}
       }
       if (!code) code = item.barcode;
-      if (!code) code = item.id || '12345678';
       
-      // Jika code masih panjang, paksa potong jadi 8 digit terakhir
-      if (String(code).length > 15) {
-        code = String(item.id || '12345678').slice(-8);
+      // ✅ JANGAN gunakan item.id (Firebase ID m_...) sebagai barcode
+      // Generate EAN-8 baru jika tidak ada sku/barcode valid
+      if (!code || String(code).length !== 8 || !/^\d{8}$/.test(code)) {
+        code = this.generateEAN8 ? this.generateEAN8() : String(Math.floor(10000000 + Math.random() * 90000000));
       }
       code = String(code).trim();
-      let format = 'CODE128';
+      
+      // ✅ Paksa format EAN8 untuk 8 digit angka
+      const format = /^\d{8}$/.test(code) ? 'EAN8' : 'CODE128';
       const barcodeDataUrl = this.generateBarcodeDataURL(code, format);
       if (!barcodeDataUrl) {
         this.showToast('Gagal membentuk data barcode', 'error');
@@ -9663,21 +9665,23 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       return;
     }
 
-    try {
+        try {
                         // ✅ AMBIL BARCODE PENDEK (8 DIGIT) & CEGAH CRASH
       let code = item.barcodeShort;
       if (!code && item.sku) {
         try { code = this.extractEAN8FromSKU(item.sku); } catch(e) {}
       }
       if (!code) code = item.barcode;
-      if (!code) code = item.id || '12345678';
       
-      // Jika code masih panjang, paksa potong jadi 8 digit terakhir
-      if (String(code).length > 15) {
-        code = String(item.id || '12345678').slice(-8);
+      // ✅ JANGAN gunakan item.id (Firebase ID m_...) sebagai barcode
+      // Generate EAN-8 baru jika tidak ada sku/barcode valid
+      if (!code || String(code).length !== 8 || !/^\d{8}$/.test(code)) {
+        code = this.generateEAN8 ? this.generateEAN8() : String(Math.floor(10000000 + Math.random() * 90000000));
       }
       code = String(code).trim();
-      let format = 'CODE128';
+      
+      // ✅ Paksa format EAN8 untuk 8 digit angka
+      const format = /^\d{8}$/.test(code) ? 'EAN8' : 'CODE128';
 
       const barcodeDataUrl = this.generateBarcodePDF(code, format);
       if (!barcodeDataUrl) {
