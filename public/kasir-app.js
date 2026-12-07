@@ -805,10 +805,11 @@ try {
     // ✅ Load journal list untuk tab Jurnal Umum
     await this.loadJournalListForKasir();
 
-    // 6. Muat Inventory Realtime, Resep Bahan Baku & Riwayat Shift (BAGIAN 3)
+        // 6. Muat Inventory Realtime, Resep Bahan Baku & Riwayat Shift (BAGIAN 3)
     this.loadInventory();
     this.loadSuppliers();
     this.loadMenuRecipes();
+    this.listenRecipes();  // ✅ Realtime listener untuk sync resep
     this.loadInventoryLogs();
     this.loadRiwayatShift();
 
@@ -1486,6 +1487,45 @@ try {
   // =========================================================================
   // 3. REALTIME LISTENERS (Menu, Orders, Shifts)
   // =========================================================================
+
+    /**
+   * Realtime listener untuk /recipes (formulasi BOM menu)
+   */
+  listenRecipes() {
+    if (this._fbDb && this._fbOnValue && this._fbRef) {
+      try {
+        const recipesRef = this._fbRef(this._fbDb, 'recipes');
+        this._fbOnValue(recipesRef, (snapshot) => {
+          const val = snapshot.val();
+          console.log('[FB-RECIPES] Recipes listener:', val ? Object.keys(val).length + ' recipes' : 'kosong');
+          if (val) {
+            const normalized = {};
+            Object.entries(val).forEach(([menuId, recipe]) => {
+              if (recipe && typeof recipe === 'object') {
+                const rawIngredients = recipe.ingredients || recipe.components;
+                const ingredientsArray = Array.isArray(rawIngredients)
+                  ? rawIngredients
+                  : Object.values(rawIngredients || {}).filter(Boolean);
+
+                normalized[menuId] = {
+                  ...recipe,
+                  ingredients: ingredientsArray
+                };
+              }
+            });
+            this.menuRecipes = normalized;
+            console.log(`[FB-RECIPES] ✅ Synced ${Object.keys(normalized).length} recipes`);
+          } else {
+            this.menuRecipes = {};
+          }
+        }, (err) => {
+          console.warn('Firebase recipes listener error:', err);
+        });
+      } catch (e) {
+        console.warn('Recipes listener setup exception:', e);
+      }
+    }
+  },
 
   /**
    * Realtime listener untuk /menu_items
@@ -6412,7 +6452,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         body: JSON.stringify({ ingredients: validIngredients })
       }).catch(e => console.warn('Server recipe save note:', e));
 
-      if (this._fbDb && this._fbRef && this._fbSet) {
+            if (this._fbDb && this._fbRef && this._fbSet) {
         try {
           const recipeRef = this._fbRef(this._fbDb, `recipes/${menuId}`);
           await this._fbSet(recipeRef, {
@@ -6430,6 +6470,9 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           console.warn('Firebase recipe save warning:', fbErr);
         }
       }
+
+      // ✅ Refresh recipes dari Firebase setelah save (safety net untuk race condition)
+      this.loadMenuRecipes().catch(e => console.warn('[RECIPE] Refresh error:', e));
 
       this.showToast(`Menu & Resep "${updatedName}" berhasil diperbarui!`, 'success');
       this.productModal = false;
@@ -9940,7 +9983,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         } catch(e){}
       }
 
-      // Simpan resep ke localStorage
+            // Simpan resep ke localStorage
       this.menuRecipes[menuId] = newRecipe;
       try {
         localStorage.setItem('dapur_menu_recipes', JSON.stringify(this.menuRecipes));
@@ -9948,6 +9991,9 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           localStorage.setItem('dapur_menu_list', JSON.stringify(this.menuList));
         }
       } catch(e){}
+
+      // ✅ Refresh recipes dari Firebase setelah save (safety net untuk race condition)
+      this.loadMenuRecipes().catch(e => console.warn('[RECIPE] Refresh error:', e));
 
       this.showToast(`Produk konsinyasi "${menuTitle}" berhasil didaftarkan!`, 'success');
       this.preRegisterModal = false;
