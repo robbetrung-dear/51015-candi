@@ -9705,8 +9705,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
    const barcodeW = 80;
    const barcodeH = 40; 
    
-   // ✅ Tarik gambar barcode ke tinggi lagi ke atas (centerY - dari -10 menjadi -20)
-   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 20, barcodeW, barcodeH);
+   // ✅ Tarik gambar barcode ke tinggi lagi ke atas (centerY - dari -20 menjadi -30)
+   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 30, barcodeW, barcodeH);
 
       // ✅ Teks SKU manual dihapus karena angka sudah muncul otomatis di bawah barcode
 
