@@ -9699,14 +9699,14 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       doc.setFontSize(16); // ✅ Ukuran font diperkecil agar proporsional
       doc.setTextColor(30, 30, 30);
       // ✅ Jarak nama lebih rapat (-10)
-         // ✅ Posisi teks nama menu
+            // ✅ Posisi teks nama menu
    doc.text(itemName, centerX, centerY - 20, { align: 'center', maxWidth: 180 });
 
    const barcodeW = 80;
-   const barcodeH = 45; // ✅ Tinggi ditambah dari 35 menjadi 45 agar teks angka tidak terhimpit
+   const barcodeH = 45; 
    
-   // ✅ Gambar barcode diletakkan di posisi centerY
-   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY, barcodeW, barcodeH);
+   // ✅ Tarik gambar barcode ke atas (centerY - 10) agar lebih dekat ke teks nama
+   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 10, barcodeW, barcodeH);
 
       // ✅ Teks SKU manual dihapus karena angka sudah muncul otomatis di bawah barcode
 
