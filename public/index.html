@@ -766,7 +766,8 @@
             <span x-show="siteConfig.menuItemsPerPage > 0" class="text-stone-400"> (Halaman <span x-text="currentPage"></span>/<span x-text="totalPages"></span>)</span>
           </div>
           <button 
-            x-show="isAdminLoggedIn" 
+            x-show="false" 
+            x-cloak
             @click="openAddMenuModal()" 
             class="text-xs bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold px-3 py-1.5 rounded-xl border border-brand-200 transition flex items-center gap-1.5">
             <i class="fa-solid fa-plus text-[10px]"></i>
