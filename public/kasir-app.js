@@ -6452,6 +6452,11 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         body: JSON.stringify({ ingredients: validIngredients })
       }).catch(e => console.warn('Server recipe save note:', e));
 
+            // ✅ Auto-generate SKU jika menu lama belum punya SKU
+            if (menuObj && (!menuObj.sku || String(menuObj.sku).trim() === '')) {
+              menuObj.sku = this.generateEAN8 ? this.generateEAN8() : String(Math.floor(10000000 + Math.random() * 90000000));
+            }
+
             if (this._fbDb && this._fbRef && this._fbSet) {
         try {
           const recipeRef = this._fbRef(this._fbDb, `recipes/${menuId}`);
@@ -11792,6 +11797,11 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           ]
         })
       });
+
+      // ✅ Auto-generate SKU jika kosong sebelum kirim ke Firebase
+      if (!newMenuItem.sku || String(newMenuItem.sku).trim() === '') {
+        newMenuItem.sku = this.generateEAN8 ? this.generateEAN8() : String(Math.floor(10000000 + Math.random() * 90000000));
+      }
 
       // Simpan ke Firebase jika ada
       if (this._fbDb && this._fbSet && this._fbRef) {
