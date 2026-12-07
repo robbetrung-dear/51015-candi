@@ -8890,7 +8890,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     } catch (e) { console.warn('[PERSIST-SHORT] Backend error:', e); }
   },
  
-   generateBarcodeDataURL(text, format) {
+ generateBarcodeDataURL(text, format) {
     if (!text) return '';
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
@@ -8903,36 +8903,16 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         else if (/^\d{12}$/.test(cleanText)) fmt = 'UPC';
         else fmt = 'CODE128';
       }
-            // ✅ Disable default displayValue
       window.JsBarcode(canvas, cleanText, {
         format: fmt,
-        width: 5,
-        height: 150,
-        displayValue: false,
-        fontSize: 28,
-        margin: 5, 
+        width: 1.8,
+        height: 42,
+        displayValue: true,
+        fontSize: 12,
+        font: 'monospace',
+        margin: 5,
         background: '#ffffff'
       });
-
-      // ✅ PERBAIKAN: Buat canvas baru yang lebih tinggi agar teks tidak terpotong PDF
-      if (fmt === 'EAN8' && /^\d{8}$/.test(cleanText)) {
-        const newCanvas = document.createElement('canvas');
-        newCanvas.width = canvas.width;
-        newCanvas.height = canvas.height + 40; // Tambah ruang 40px di bawah
-        
-        const ctx = newCanvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, newCanvas.width, newCanvas.height); // Background putih
-        ctx.drawImage(canvas, 0, 0); // Tempel barcode asli
-        
-        ctx.font = 'bold 24px Arial';
-        ctx.fillStyle = '#000000';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(cleanText, newCanvas.width / 2, canvas.height + 5);
-        return newCanvas.toDataURL('image/png');
-      }
-
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('generateBarcodeDataURL note:', e.message);
@@ -8984,7 +8964,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     return newCode;
   },
 
-       /** 
+  /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
       generateBarcodePDF(text, format) {
@@ -9000,37 +8980,15 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       // Paksa CODE128 jika teks terlalu panjang untuk EAN8
       if (fmt === 'EAN8' && cleanText.length !== 8) fmt = 'CODE128';
       
-            // ✅ Disable default displayValue
       window.JsBarcode(canvas, cleanText, {
         format: fmt,
-        width: 1.8,
-        height: 42,
-        displayValue: false,
-        fontSize: 12,
-        font: 'monospace',
-        margin: 5,
+        width: 5,
+        height: 150,
+        displayValue: true,
+        fontSize: 28,
+        margin: 5, 
         background: '#ffffff'
       });
-
-      // ✅ PERBAIKAN: Buat canvas baru yang lebih tinggi
-      if (fmt === 'EAN8' && /^\d{8}$/.test(cleanText)) {
-        const newCanvas = document.createElement('canvas');
-        newCanvas.width = canvas.width;
-        newCanvas.height = canvas.height + 16; // Tambah ruang 16px
-        
-        const ctx = newCanvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, newCanvas.width, newCanvas.height);
-        ctx.drawImage(canvas, 0, 0);
-        
-        ctx.font = 'bold 12px Arial';
-        ctx.fillStyle = '#000000';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(cleanText, newCanvas.width / 2, canvas.height + 2);
-        return newCanvas.toDataURL('image/png');
-      }
-
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('generateBarcodePDF error:', e.message);
