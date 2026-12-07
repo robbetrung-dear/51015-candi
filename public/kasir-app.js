@@ -8903,27 +8903,16 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         else if (/^\d{12}$/.test(cleanText)) fmt = 'UPC';
         else fmt = 'CODE128';
       }
-            window.JsBarcode(canvas, cleanText, {
-        format: fmt,
+                  window.JsBarcode(canvas, cleanText, {
+        format: fmt, // Tetap CODE128 agar garis rata
         width: 5,
         height: 150,
-        displayValue: false,
+        displayValue: true, // ✅ Biarkan JsBarcode menggambar teksnya (tidak terbelah)
         fontSize: 28,
         margin: 5, 
         background: '#ffffff'
       });
-
-      // ✅ Gambar teks 8-digit manual di tengah bawah (tanpa spasi)
-      if (fmt === 'EAN8' && /^\d{8}$/.test(cleanText)) {
-        const ctx = canvas.getContext('2d');
-        ctx.font = 'bold 24px Arial';
-        ctx.fillStyle = '#000000';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        // Jika posisi teks terlalu mepet, ubah "- 10" menjadi "- 25"
-        ctx.fillText(cleanText, canvas.width / 2, canvas.height - 10);
-      }
-
+      
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('generateBarcodeDataURL note:', e.message);
@@ -9718,14 +9707,15 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16); // ✅ Ukuran font diperkecil agar proporsional
       doc.setTextColor(30, 30, 30);
-         // ✅ Jarak nama lebih rapat (-10)
-   doc.text(itemName, centerX, centerY - 10, { align: 'center', maxWidth: 180 });
+      // ✅ Jarak nama lebih rapat (-10)
+      // ✅ Posisi teks nama dinaikkan (centerY - 25) agar tidak tertutup gambar
+   doc.text(itemName, centerX, centerY - 25, { align: 'center', maxWidth: 180 });
 
    const barcodeW = 80;
    const barcodeH = 35;
    
-   // ✅ Barcode diletakkan lebih dekat ke nama (Y dikurangi 15 pixel)
-   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 15, barcodeW, barcodeH);
+   // ✅ Gambar barcode diletakkan di posisi centerY (tidak menutupi teks)
+   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY, barcodeW, barcodeH);
 
       // ✅ Teks SKU manual dihapus karena angka sudah muncul otomatis di bawah barcode
 
