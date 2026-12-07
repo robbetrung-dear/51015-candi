@@ -9700,13 +9700,13 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       doc.setTextColor(30, 30, 30);
       // ✅ Jarak nama lebih rapat (-10)
             // ✅ Posisi teks nama menu
-   doc.text(itemName, centerX, centerY - 20, { align: 'center', maxWidth: 180 });
+   doc.text(itemName, centerX, centerY - 30, { align: 'center', maxWidth: 180 });
 
    const barcodeW = 80;
-   const barcodeH = 45; 
+   const barcodeH = 40; 
    
-   // ✅ Tarik gambar barcode ke atas (centerY - 10) agar lebih dekat ke teks nama
-   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 10, barcodeW, barcodeH);
+   // ✅ Tarik gambar barcode ke tinggi lagi ke atas (centerY - dari -10 menjadi -20)
+   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 20, barcodeW, barcodeH);
 
       // ✅ Teks SKU manual dihapus karena angka sudah muncul otomatis di bawah barcode
 
