@@ -10928,7 +10928,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
    * ✅ SPRINT 2 Phase 1B: Kirim laporan EOD konsinyasi ke owner
    * mode: 'test' (preview only) | 'live' (kirim WA via Fonnte)
    */
-  async sendEODReportToOwner(mode = 'test') {
+    async sendEODReportToOwner(mode = 'test') {
     try {
       const reportText = this.buildOwnerReportText();
       if (!reportText || reportText.includes('Tidak ada data')) {
@@ -10940,6 +10940,10 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         Number(s.soldQty) > 0 || Number(s.unsoldQty) > 0 || Number(s.totalHutang) > 0
       ).length;
 
+      // ✅ Ambil Telegram config dari siteConfig
+      const telegramBotToken = String(this.siteConfig?.telegramBotToken || '').trim();
+      const telegramChatId = String(this.siteConfig?.telegramChatId || '').trim();
+
       const res = await fetch('/api/eod-report-konsinyasi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -10948,17 +10952,20 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
           reportText,
           mode,
           supplierCount: activeCount,
-          totalBayar: Number(this.settlementTotalHutang) || 0
+          totalBayar: Number(this.settlementTotalHutang) || 0,
+          telegramBotToken,
+          telegramChatId
         })
       });
 
       const json = await res.json();
       if (json.success) {
-        if (mode === 'test') {
-          this.showToast('📤 Laporan siap (mode preview).', 'success');
-        } else {
-          this.showToast('📤 Laporan terkirim ke WA owner!', 'success');
-        }
+        let msg = mode === 'test'
+          ? '📤 Laporan siap (mode preview).'
+          : '📤 Laporan terkirim ke WA owner!'; 
+        if (json.tgStatus === 'sent') msg += ' & Telegram!';
+        
+        this.showToast(msg, 'success');
         this.playSound('success');
         return true;
       } else {
