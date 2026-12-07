@@ -8890,7 +8890,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     } catch (e) { console.warn('[PERSIST-SHORT] Backend error:', e); }
   },
  
- generateBarcodeDataURL(text, format) {
+   generateBarcodeDataURL(text, format) {
     if (!text) return '';
     try {
       if (typeof window.JsBarcode === 'undefined') return '';
@@ -8903,16 +8903,30 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         else if (/^\d{12}$/.test(cleanText)) fmt = 'UPC';
         else fmt = 'CODE128';
       }
+      // ✅ Disable default displayValue, will draw manually
       window.JsBarcode(canvas, cleanText, {
         format: fmt,
         width: 1.8,
         height: 42,
-        displayValue: true,
+        displayValue: false,
         fontSize: 12,
         font: 'monospace',
         margin: 5,
         background: '#ffffff'
       });
+
+      // ✅ Manual draw: 8-digit EAN-8 centered below barcode
+      if (fmt === 'EAN8' && /^\d{8}$/.test(cleanText)) {
+        const ctx = canvas.getContext('2d');
+        ctx.font = 'bold 14px Arial';
+        ctx.fillStyle = '#000000';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const x = canvas.width / 2;
+        const y = canvas.height - 20; // margin from bottom
+        ctx.fillText(cleanText, x, y);
+      }
+
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('generateBarcodeDataURL note:', e.message);
@@ -8964,7 +8978,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
     return newCode;
   },
 
-  /** 
+       /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
       generateBarcodePDF(text, format) {
@@ -8980,15 +8994,29 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       // Paksa CODE128 jika teks terlalu panjang untuk EAN8
       if (fmt === 'EAN8' && cleanText.length !== 8) fmt = 'CODE128';
       
+      // ✅ Disable default displayValue, will draw manually
       window.JsBarcode(canvas, cleanText, {
         format: fmt,
         width: 5,
         height: 150,
-        displayValue: true,
+        displayValue: false,
         fontSize: 28,
         margin: 5, 
         background: '#ffffff'
       });
+
+      // ✅ Manual draw: 8-digit EAN-8 centered below barcode
+      if (fmt === 'EAN8' && /^\d{8}$/.test(cleanText)) {
+        const ctx = canvas.getContext('2d');
+        ctx.font = 'bold 20px Arial';
+        ctx.fillStyle = '#000000';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const x = canvas.width / 2;
+        const y = canvas.height - 30; // margin from bottom
+        ctx.fillText(cleanText, x, y);
+      }
+
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('generateBarcodePDF error:', e.message);
