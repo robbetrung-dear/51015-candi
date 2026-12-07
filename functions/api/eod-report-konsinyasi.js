@@ -183,55 +183,54 @@ export async function onRequest(context) {
     }
     const finalMessage = prefix ? (prefix + reportText) : reportText;
 
-        if (provider === 'fonnte') {
+            if (provider === 'fonnte') {
       const token = String(env.WA_FONNTE_TOKEN || '').trim();
-      if (!token) {
-        logPayload.status = 'failed_no_token';
-        await fetch(`${dbUrl}/notifications_log/${logKey}.json${auth}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(logPayload)
-        }).catch(() => {});
-        return jsonResponse({ success: false, error: 'WA_FONNTE_TOKEN belum diset di environment variable' }, 500);
-      }
 
-      // ✅ Kirim WA (dengan try-catch terpisah)
+      // ✅ Kirim WA (dengan try-catch terpisah) — HANYA jika token ada
       let waSuccess = false;
-      try {
-        const form = new URLSearchParams();
-        form.append('target', ownerWa);
-        form.append('message', finalMessage);
-        form.append('countryCode', '62');
+      if (token) {
+        try {
+          const form = new URLSearchParams();
+          form.append('target', ownerWa);
+          form.append('message', finalMessage);
+          form.append('countryCode', '62');
 
-        const fRes = await fetch('https://api.fonnte.com/send', {
-          method: 'POST',
-          headers: {
-            'Authorization': token,
-            'Content-Type': 'application/x-www-form-urlencoded'
-          },
-          body: form.toString()
-        });
+          const fRes = await fetch('https://api.fonnte.com/send', {
+            method: 'POST',
+            headers: {
+              'Authorization': token,
+              'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: form.toString()
+          });
 
-        const fJson = await fRes.json().catch(() => ({}));
-        logPayload.waResult = fJson;
-        waSuccess = fRes.ok;
-        logPayload.status = fRes.ok ? 'sent' : 'failed_http';
-        logPayload.waError = waSuccess ? null : fJson;
+          const fJson = await fRes.json().catch(() => ({}));
+          logPayload.waResult = fJson;
+          waSuccess = fRes.ok;
+          logPayload.status = fRes.ok ? 'sent' : 'failed_http';
+          logPayload.waError = waSuccess ? null : fJson;
 
-        await fetch(`${dbUrl}/notifications_log/${logKey}.json${auth}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(logPayload)
-        }).catch(() => {});
-      } catch (err) {
-        logPayload.status = 'failed_exception';
-        logPayload.waResult = { error: err.message };
-        logPayload.waError = err.message;
-        await fetch(`${dbUrl}/notifications_log/${logKey}.json${auth}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(logPayload)
-        }).catch(() => {});
+          await fetch(`${dbUrl}/notifications_log/${logKey}.json${auth}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(logPayload)
+          }).catch(() => {});
+        } catch (err) {
+          logPayload.status = 'failed_exception';
+          logPayload.waResult = { error: err.message };
+          logPayload.waError = err.message;
+          await fetch(`${dbUrl}/notifications_log/${logKey}.json${auth}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(logPayload)
+          }).catch(() => {});
+        }
+      } else {
+        // Token WA tidak ada — log tapi LANJUTKAN ke Telegram
+        logPayload.waResult = { error: 'WA_FONNTE_TOKEN tidak diset' };
+        logPayload.waError = 'WA_FONNTE_TOKEN tidak diset';
+        console.warn('[EOD-REPORT] WA_FONNTE_TOKEN tidak diset, melewati pengiriman WA');
       }
 
-      // ✅ TELEGRAM: Kirim ke Telegram (Terpisah dari WA)
+      // ✅ TELEGRAM: Kirim ke Telegram (Terpisah dari WA, jalan walau WA gagal/token kosong)
       const telegramToken = String(body.telegramBotToken || env.TELEGRAM_BOT_TOKEN || '').trim();
       const telegramChatId = String(body.telegramChatId || env.TELEGRAM_CHAT_ID || '').trim();
       
@@ -263,13 +262,21 @@ export async function onRequest(context) {
         }
       }
 
-      // Tetap kembalikan response sukses selama WA berhasil
-      const overallSuccess = waSuccess;
+            // ✅ overallSuccess = true jika WA BERHASIL ATAU Telegram BERHASIL
+      const tgSuccess = logPayload.tgStatus === 'sent';
+      const overallSuccess = waSuccess || tgSuccess;
+      
+      let responseMessage = '';
+      if (waSuccess && tgSuccess) responseMessage = 'Laporan terkirim ke WA & Telegram.';
+      else if (waSuccess) responseMessage = 'Laporan terkirim ke WA owner.';
+      else if (tgSuccess) responseMessage = 'Laporan terkirim ke Telegram (WA tidak dikirim/token kosong).';
+      else responseMessage = 'Gagal kirim ke WA maupun Telegram.';
+
       return jsonResponse({
         success: overallSuccess,
         mode: 'live',
         provider: 'fonnte',
-        message: waSuccess ? 'Laporan terkirim ke WA owner.' : 'Gagal kirim via Fonnte.',
+        message: responseMessage,
         waResult: logPayload.waResult,
         tgResult: logPayload.tgResult,
         tgStatus: logPayload.tgStatus,
