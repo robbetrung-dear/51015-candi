@@ -8903,16 +8903,27 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
         else if (/^\d{12}$/.test(cleanText)) fmt = 'UPC';
         else fmt = 'CODE128';
       }
-      window.JsBarcode(canvas, cleanText, {
+            window.JsBarcode(canvas, cleanText, {
         format: fmt,
-        width: 1.8,
-        height: 42,
-        displayValue: true,
-        fontSize: 12,
-        font: 'monospace',
-        margin: 5,
+        width: 5,
+        height: 150,
+        displayValue: false,
+        fontSize: 28,
+        margin: 5, 
         background: '#ffffff'
       });
+
+      // ✅ Gambar teks 8-digit manual di tengah bawah (tanpa spasi)
+      if (fmt === 'EAN8' && /^\d{8}$/.test(cleanText)) {
+        const ctx = canvas.getContext('2d');
+        ctx.font = 'bold 24px Arial';
+        ctx.fillStyle = '#000000';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        // Jika posisi teks terlalu mepet, ubah "- 10" menjadi "- 25"
+        ctx.fillText(cleanText, canvas.width / 2, canvas.height - 10);
+      }
+
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('generateBarcodeDataURL note:', e.message);
@@ -8980,15 +8991,27 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       // Paksa CODE128 jika teks terlalu panjang untuk EAN8
       if (fmt === 'EAN8' && cleanText.length !== 8) fmt = 'CODE128';
       
-      window.JsBarcode(canvas, cleanText, {
+            window.JsBarcode(canvas, cleanText, {
         format: fmt,
         width: 5,
         height: 150,
-        displayValue: true,
+        displayValue: false,
         fontSize: 28,
         margin: 5, 
         background: '#ffffff'
       });
+
+      // ✅ Gambar teks 8-digit manual di tengah bawah (tanpa spasi)
+      if (fmt === 'EAN8' && /^\d{8}$/.test(cleanText)) {
+        const ctx = canvas.getContext('2d');
+        ctx.font = 'bold 24px Arial';
+        ctx.fillStyle = '#000000';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        // Jika posisi teks terlalu mepet, ubah "- 10" menjadi "- 25"
+        ctx.fillText(cleanText, canvas.width / 2, canvas.height - 10);
+      }
+
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('generateBarcodePDF error:', e.message);
@@ -9577,23 +9600,25 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       return;
     }
 
-        try {
-      // ✅ Opsi C: pakai barcodeShort untuk item internal
+            try {
                         // ✅ AMBIL BARCODE PENDEK (8 DIGIT) & CEGAH CRASH
       let code = item.barcodeShort;
       if (!code && item.sku) {
         try { code = this.extractEAN8FromSKU(item.sku); } catch(e) {}
       }
       if (!code) code = item.barcode;
-      if (!code) code = item.id || '12345678';
       
-      // Jika code masih panjang, paksa potong jadi 8 digit terakhir
-      if (String(code).length > 15) {
-        code = String(item.id || '12345678').slice(-8);
+      // ✅ JANGAN gunakan item.id (Firebase ID m_...) sebagai barcode
+      // Generate EAN-8 baru jika tidak ada sku/barcode valid
+      if (!code || String(code).length !== 8 || !/^\d{8}$/.test(code)) {
+        code = this.generateEAN8 ? this.generateEAN8() : String(Math.floor(10000000 + Math.random() * 90000000));
       }
       code = String(code).trim();
-      let format = 'CODE128';
-      const barcodeDataUrl = this.generateBarcodeDataURL(code, format);
+      
+      // ✅ Paksa format EAN8 untuk 8 digit angka
+      const format = /^\d{8}$/.test(code) ? 'EAN8' : 'CODE128';
+
+      const barcodeDataUrl = this.generateBarcodePDF(code, format);
       if (!barcodeDataUrl) {
         this.showToast('Gagal membentuk data barcode', 'error');
         return;
