@@ -9700,7 +9700,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       doc.setTextColor(30, 30, 30);
       // ✅ Jarak nama lebih rapat (-10)
             // ✅ Posisi teks nama menu
-   doc.text(itemName, centerX, centerY - 30, { align: 'center', maxWidth: 180 });
+   doc.text(itemName, centerX, centerY - 35, { align: 'center', maxWidth: 180 });
 
    const barcodeW = 80;
    const barcodeH = 40; 
