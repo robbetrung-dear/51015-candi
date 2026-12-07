@@ -8978,7 +8978,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
   /** 
    * ✅ PERBAIKAN: Update generateBarcodePDF agar BENAR-BENAR bersih tanpa teks di bawah
    */
-      generateBarcodePDF(text, format) {
+            generateBarcodePDF(text, format) {
     // ✅ FAILSAFE: Cegah crash jika text kosong
     let cleanText = String(text || '').trim();
     if (!cleanText) cleanText = '12345678';
@@ -8991,26 +8991,24 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       // Paksa CODE128 jika teks terlalu panjang untuk EAN8
       if (fmt === 'EAN8' && cleanText.length !== 8) fmt = 'CODE128';
       
-            window.JsBarcode(canvas, cleanText, {
+      window.JsBarcode(canvas, cleanText, {
         format: fmt,
         width: 5,
         height: 150,
         displayValue: false,
         fontSize: 28,
         margin: 5, 
+        marginBottom: 40,
         background: '#ffffff'
       });
 
-      // ✅ Gambar teks 8-digit manual di tengah bawah (tanpa spasi)
-      if (fmt === 'EAN8' && /^\d{8}$/.test(cleanText)) {
-        const ctx = canvas.getContext('2d');
-        ctx.font = 'bold 24px Arial';
-        ctx.fillStyle = '#000000';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        // Jika posisi teks terlalu mepet, ubah "- 10" menjadi "- 25"
-        ctx.fillText(cleanText, canvas.width / 2, canvas.height - 10);
-      }
+      // ✅ Gambar teks manual di tengah bawah
+      const ctx = canvas.getContext('2d');
+      ctx.font = 'bold 24px Arial';
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(cleanText, canvas.width / 2, canvas.height - 25);
 
       return canvas.toDataURL('image/png');
     } catch (e) {
@@ -9716,7 +9714,7 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
       const centerX = pageWidth / 2;
       const centerY = pageHeight / 2;
 
-            const itemName = item.name || item.menuName || 'Tanpa Nama';
+   const itemName = item.name || item.menuName || 'Tanpa Nama';
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16); // ✅ Ukuran font diperkecil agar proporsional
       doc.setTextColor(30, 30, 30);
@@ -9726,8 +9724,8 @@ const text = `*${brand} - STRUK TRANSAKSI*\n\n` +
    const barcodeW = 80;
    const barcodeH = 35;
    
-   // ✅ Barcode diletakkan tepat di bawah nama
-   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY, barcodeW, barcodeH);
+   // ✅ Barcode diletakkan lebih dekat ke nama (Y dikurangi 15 pixel)
+   doc.addImage(barcodeDataUrl, 'PNG', centerX - barcodeW / 2, centerY - 15, barcodeW, barcodeH);
 
       // ✅ Teks SKU manual dihapus karena angka sudah muncul otomatis di bawah barcode
 
